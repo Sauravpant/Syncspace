@@ -1,11 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import jwt from 'jsonwebtoken';
-import {
-  GITHUB_CALLBACK_URL,
-  GITHUB_CLIENT_ID,
-  GITHUB_CLIENT_SECRET,
-  JWT_SECRET,
-} from '@/config';
+import { GITHUB_CALLBACK_URL, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, JWT_SECRET } from '@/config';
 import { prisma } from '@/lib/prisma';
 import { redis } from '@/lib/redis';
 
@@ -76,7 +71,12 @@ export async function loginWithGithubCode(code: string): Promise<AuthUser> {
   ]);
   const email = emails.find((e) => e.primary && e.verified)?.email ?? null;
   const githubId = String(profile.id);
-  const fields = { name: profile.name ?? profile.login, email, avatarUrl: profile.avatar_url };
+  const fields = {
+    name: profile.name ?? profile.login,
+    username: profile.login.toLowerCase(),
+    email,
+    avatarUrl: profile.avatar_url,
+  };
 
   const user = await prisma.user.upsert({
     where: { githubId },

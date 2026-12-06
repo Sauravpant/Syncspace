@@ -25,8 +25,11 @@ const AUTO_VERSION_INTERVAL_MS = 5 * 60 * 1000;
 export const CLOSE_UNAUTHORIZED = 4001;
 export const CLOSE_FORBIDDEN = 4003;
 export const CLOSE_NOT_FOUND = 4004;
+/** The user's role changed; the client refetches its role and reconnects. */
+export const CLOSE_ACCESS_CHANGED = 4009;
 
-type Conn = { userId: string; readOnly: boolean; awarenessIds: Set<number>; alive: boolean };
+/** `userId` is null for anonymous visitors of public documents. */
+type Conn = { userId: string | null; readOnly: boolean; awarenessIds: Set<number>; alive: boolean };
 
 class Room {
   readonly doc = new Y.Doc();
@@ -52,7 +55,7 @@ class Room {
       syncProtocol.writeUpdate(encoder, update);
       this.broadcast(encoding.toUint8Array(encoder), origin);
       const editor = origin instanceof WebSocket ? this.conns.get(origin) : undefined;
-      if (editor) {
+      if (editor?.userId) {
         this.lastEditorId = editor.userId;
         this.editedSinceVersion = true;
       }
@@ -110,7 +113,12 @@ class Room {
   private async maybeAutoVersion() {
     if (!this.editedSinceVersion || !this.lastEditorId) return;
     if (Date.now() - this.lastVersionAt < AUTO_VERSION_INTERVAL_MS) return;
-    await createVersion(this.documentId, Y.encodeStateAsUpdate(this.doc), 'AUTO', this.lastEditorId);
+    await createVersion(
+      this.documentId,
+      Y.encodeStateAsUpdate(this.doc),
+      'AUTO',
+      this.lastEditorId,
+    );
     this.markVersioned();
   }
 
@@ -150,7 +158,7 @@ class Room {
     this.dirty = false;
   }
 
-  join(ws: WebSocket, userId: string, readOnly: boolean) {
+  join(ws: WebSocket, userId: string | null, readOnly: boolean) {
     if (this.unloadTimer) clearTimeout(this.unloadTimer);
     this.unloadTimer = null;
     const conn: Conn = { userId, readOnly, awarenessIds: new Set(), alive: true };
@@ -300,6 +308,28 @@ export async function notifyCommentsChanged(slug: string) {
   room?.doc.getMap('meta').set('commentsRev', Date.now());
 }
 
+/**
+ * Re-checks every open connection's access after sharing settings change.
+ * Connections that lost access are closed; those whose role changed are
+ * closed with CLOSE_ACCESS_CHANGED so the client reconnects with the new role.
+ */
+export async function recheckAccess(slug: string) {
+  const room = await rooms.get(slug)?.catch(() => null);
+  if (!room) return;
+  // ponytail: one query per connection; batch by user if rooms get large.
+  await Promise.all(
+    [...room.conns].map(async ([ws, conn]) => {
+      try {
+        const { role } = await getDocumentWithRole(slug, conn.userId);
+        if ((role === 'VIEWER') !== conn.readOnly)
+          ws.close(CLOSE_ACCESS_CHANGED, 'Your access changed');
+      } catch {
+        ws.close(CLOSE_FORBIDDEN, 'You no longer have access to this document');
+      }
+    }),
+  );
+}
+
 /** Disconnects everyone from a deleted document without saving it. */
 export async function closeDeletedRoom(slug: string) {
   const room = await rooms.get(slug)?.catch(() => null);
@@ -313,8 +343,13 @@ const PATH_PREFIX = '/yjs/';
 export function attachYjsServer(server: Server): void {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 10 * 1024 * 1024 });
 
-  const reject = (req: IncomingMessage, socket: Duplex, head: Buffer, code: number, reason: string) =>
-    wss.handleUpgrade(req, socket, head, (ws) => ws.close(code, reason));
+  const reject = (
+    req: IncomingMessage,
+    socket: Duplex,
+    head: Buffer,
+    code: number,
+    reason: string,
+  ) => wss.handleUpgrade(req, socket, head, (ws) => ws.close(code, reason));
 
   server.on('upgrade', async (req, socket, head) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
@@ -326,12 +361,14 @@ export function attachYjsServer(server: Server): void {
     const token = url.searchParams.get('token');
 
     try {
+      // No token means an anonymous visitor, who may only view public documents.
       const user = token ? await consumeWsToken(token) : null;
-      if (!user) return reject(req, socket, head, CLOSE_UNAUTHORIZED, 'Unauthorized');
+      if (token && !user) return reject(req, socket, head, CLOSE_UNAUTHORIZED, 'Unauthorized');
+      const userId = user?.userId ?? null;
 
-      const { document, role } = await getDocumentWithRole(slug, user.userId);
+      const { document, role } = await getDocumentWithRole(slug, userId);
       const room = await getRoom(slug, document.id);
-      wss.handleUpgrade(req, socket, head, (ws) => room.join(ws, user.userId, role === 'VIEWER'));
+      wss.handleUpgrade(req, socket, head, (ws) => room.join(ws, userId, role === 'VIEWER'));
     } catch (err) {
       if (err instanceof HttpError) {
         const code = err.status === 403 ? CLOSE_FORBIDDEN : CLOSE_NOT_FOUND;

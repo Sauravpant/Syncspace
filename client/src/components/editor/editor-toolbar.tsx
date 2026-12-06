@@ -69,27 +69,59 @@ export function EditorToolbar({ editor }: { editor: Editor }) {
       aria-label="Formatting"
       className="flex items-center gap-0.5 overflow-x-auto border-b border-slate-200 bg-white px-2 py-1.5 sm:px-4"
     >
-      <ToolButton label="Undo" shortcut={`${MOD}Z`} disabled={!s.canUndo} onClick={() => c().undo().run()}>
+      <ToolButton
+        label="Undo"
+        shortcut={`${MOD}Z`}
+        disabled={!s.canUndo}
+        onClick={() => c().undo().run()}
+      >
         ↺
       </ToolButton>
-      <ToolButton label="Redo" shortcut={`${MOD}Shift+Z`} disabled={!s.canRedo} onClick={() => c().redo().run()}>
+      <ToolButton
+        label="Redo"
+        shortcut={`${MOD}Shift+Z`}
+        disabled={!s.canRedo}
+        onClick={() => c().redo().run()}
+      >
         ↻
       </ToolButton>
       <Divider />
-      <ToolButton label="Heading 1" active={s.h1} onClick={() => c().toggleHeading({ level: 1 }).run()}>
+      <ToolButton
+        label="Heading 1"
+        active={s.h1}
+        onClick={() => c().toggleHeading({ level: 1 }).run()}
+      >
         H1
       </ToolButton>
-      <ToolButton label="Heading 2" active={s.h2} onClick={() => c().toggleHeading({ level: 2 }).run()}>
+      <ToolButton
+        label="Heading 2"
+        active={s.h2}
+        onClick={() => c().toggleHeading({ level: 2 }).run()}
+      >
         H2
       </ToolButton>
-      <ToolButton label="Heading 3" active={s.h3} onClick={() => c().toggleHeading({ level: 3 }).run()}>
+      <ToolButton
+        label="Heading 3"
+        active={s.h3}
+        onClick={() => c().toggleHeading({ level: 3 }).run()}
+      >
         H3
       </ToolButton>
       <Divider />
-      <ToolButton label="Bold" shortcut={`${MOD}B`} active={s.bold} onClick={() => c().toggleBold().run()}>
+      <ToolButton
+        label="Bold"
+        shortcut={`${MOD}B`}
+        active={s.bold}
+        onClick={() => c().toggleBold().run()}
+      >
         <b>B</b>
       </ToolButton>
-      <ToolButton label="Italic" shortcut={`${MOD}I`} active={s.italic} onClick={() => c().toggleItalic().run()}>
+      <ToolButton
+        label="Italic"
+        shortcut={`${MOD}I`}
+        active={s.italic}
+        onClick={() => c().toggleItalic().run()}
+      >
         <i>I</i>
       </ToolButton>
       <ToolButton
@@ -108,10 +140,20 @@ export function EditorToolbar({ editor }: { editor: Editor }) {
       >
         <s>S</s>
       </ToolButton>
-      <ToolButton label="Inline code" shortcut={`${MOD}E`} active={s.code} onClick={() => c().toggleCode().run()}>
+      <ToolButton
+        label="Inline code"
+        shortcut={`${MOD}E`}
+        active={s.code}
+        onClick={() => c().toggleCode().run()}
+      >
         <span className="font-mono text-xs">{'</>'}</span>
       </ToolButton>
-      <ToolButton label="Link" shortcut={`${MOD}K`} active={s.link} onClick={() => editLink(editor)}>
+      <ToolButton
+        label="Link"
+        shortcut={`${MOD}K`}
+        active={s.link}
+        onClick={() => editLink(editor)}
+      >
         🔗
       </ToolButton>
       <Divider />
@@ -143,7 +185,11 @@ export function EditorToolbar({ editor }: { editor: Editor }) {
       <ToolButton label="Quote" active={s.quote} onClick={() => c().toggleBlockquote().run()}>
         ❝
       </ToolButton>
-      <ToolButton label="Code block" active={s.codeBlock} onClick={() => c().toggleCodeBlock().run()}>
+      <ToolButton
+        label="Code block"
+        active={s.codeBlock}
+        onClick={() => c().toggleCodeBlock().run()}
+      >
         <span className="font-mono text-xs">{'{ }'}</span>
       </ToolButton>
       <ToolButton label="Divider" onClick={() => c().setHorizontalRule().run()}>
@@ -168,10 +214,18 @@ export function EditorToolbar({ editor }: { editor: Editor }) {
       <ToolButton label="Align left" active={s.left} onClick={() => c().setTextAlign('left').run()}>
         ⇤
       </ToolButton>
-      <ToolButton label="Align center" active={s.center} onClick={() => c().setTextAlign('center').run()}>
+      <ToolButton
+        label="Align center"
+        active={s.center}
+        onClick={() => c().setTextAlign('center').run()}
+      >
         ↔
       </ToolButton>
-      <ToolButton label="Align right" active={s.right} onClick={() => c().setTextAlign('right').run()}>
+      <ToolButton
+        label="Align right"
+        active={s.right}
+        onClick={() => c().setTextAlign('right').run()}
+      >
         ⇥
       </ToolButton>
     </div>

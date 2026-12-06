@@ -5,13 +5,13 @@ const prisma = new PrismaClient();
 async function main() {
   const alice = await prisma.user.upsert({
     where: { githubId: 'seed-alice' },
-    update: {},
-    create: { githubId: 'seed-alice', name: 'Alice Seed', email: 'alice@example.com' },
+    update: { username: 'seed-alice' },
+    create: { githubId: 'seed-alice', username: 'seed-alice', name: 'Alice Seed', email: 'alice@example.com' },
   });
   const bob = await prisma.user.upsert({
     where: { githubId: 'seed-bob' },
-    update: {},
-    create: { githubId: 'seed-bob', name: 'Bob Seed', email: 'bob@example.com' },
+    update: { username: 'seed-bob' },
+    create: { githubId: 'seed-bob', username: 'seed-bob', name: 'Bob Seed', email: 'bob@example.com' },
   });
 
   // Reset seed documents so the script is re-runnable.

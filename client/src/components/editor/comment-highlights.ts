@@ -72,7 +72,9 @@ export const CommentHighlights = Extension.create<Options, CommentHighlightsStor
         props: {
           decorations: (state) => commentHighlightsKey.getState(state),
           handleClick: (_view, _pos, event) => {
-            const el = (event.target as HTMLElement | null)?.closest<HTMLElement>('[data-comment-id]');
+            const el = (event.target as HTMLElement | null)?.closest<HTMLElement>(
+              '[data-comment-id]',
+            );
             const id = el?.dataset.commentId;
             if (id) options.onActivate(id);
             return false;

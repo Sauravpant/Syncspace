@@ -77,7 +77,9 @@ async function relaySse(res: Response, path: string, body: unknown) {
   } catch (err) {
     if (abort.signal.aborted) return;
     console.error('AI stream relay failed:', err);
-    res.write(`data: ${JSON.stringify({ error: 'The AI response was interrupted. Please retry.' })}\n\n`);
+    res.write(
+      `data: ${JSON.stringify({ error: 'The AI response was interrupted. Please retry.' })}\n\n`,
+    );
   }
   res.end();
 }

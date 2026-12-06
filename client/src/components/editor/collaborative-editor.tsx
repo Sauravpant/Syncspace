@@ -33,6 +33,8 @@ type CollaborativeEditorProps = {
   user: User;
   panel: EditorPanel;
   onPanelChange: (panel: EditorPanel) => void;
+  /** Anonymous visitor of a public document: read-only, no comments or AI. */
+  guest?: boolean;
 };
 
 const IDLE_AFTER_MS = 5 * 60 * 1000;
@@ -44,6 +46,7 @@ export function CollaborativeEditor({
   user,
   panel,
   onPanelChange,
+  guest = false,
 }: CollaborativeEditorProps) {
   const readOnly = role === 'VIEWER';
   const [preview, setPreview] = useState<Version | null>(null);
@@ -53,7 +56,7 @@ export function CollaborativeEditor({
   const [activeCommentId, setActiveCommentId] = useState<string | null>(null);
   const [draft, setDraft] = useState<CommentSelection | null>(null);
   const idle = useIdle(IDLE_AFTER_MS);
-  const comments = useComments(slug, session.doc);
+  const comments = useComments(slug, session.doc, !guest);
 
   // Clicking a highlight in the text opens its thread.
   const [commentHighlights] = useState(() =>
@@ -215,7 +218,7 @@ export function CollaborativeEditor({
         editor={editor}
         pluginKey="commentBubbleMenu"
         shouldShow={({ editor: e, state }) =>
-          !state.selection.empty && !e.isActive('link') && !e.isActive('codeBlock')
+          !guest && !state.selection.empty && !e.isActive('link') && !e.isActive('codeBlock')
         }
         className="rounded-lg border border-slate-200 bg-white p-1 shadow-lg"
       >

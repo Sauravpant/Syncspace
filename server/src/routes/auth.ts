@@ -12,7 +12,12 @@ import {
 } from '@/services/auth-service';
 
 const STATE_COOKIE = 'oauth_state';
-const cookieBase: CookieOptions = { httpOnly: true, secure: IS_PRODUCTION, sameSite: 'lax', path: '/' };
+const cookieBase: CookieOptions = {
+  httpOnly: true,
+  secure: IS_PRODUCTION,
+  sameSite: 'lax',
+  path: '/',
+};
 
 export const authRouter = Router();
 

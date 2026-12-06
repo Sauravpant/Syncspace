@@ -41,7 +41,9 @@ function CommentBody({ comment }: { comment: Comment }) {
           {timeAgo(comment.createdAt)}
         </time>
       </div>
-      <p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-700">{comment.content}</p>
+      <p className="mt-1 whitespace-pre-wrap break-words text-sm text-slate-700">
+        {comment.content}
+      </p>
     </div>
   );
 }
@@ -93,7 +95,11 @@ function ComposeForm({
       />
       <div className="flex justify-end gap-2">
         {onCancel && (
-          <button type="button" onClick={onCancel} className="rounded-md px-2.5 py-1 text-xs hover:bg-slate-100">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="rounded-md px-2.5 py-1 text-xs hover:bg-slate-100"
+          >
             Cancel
           </button>
         )}
@@ -110,8 +116,19 @@ function ComposeForm({
 }
 
 export function CommentsPanel(props: CommentsPanelProps) {
-  const { slug, threads, loading, reload, userId, role, activeId, onActivate, draft, onDraftDone, onClose } =
-    props;
+  const {
+    slug,
+    threads,
+    loading,
+    reload,
+    userId,
+    role,
+    activeId,
+    onActivate,
+    draft,
+    onDraftDone,
+    onClose,
+  } = props;
   const [filter, setFilter] = useState<Filter>('open');
   const activeRef = useRef<HTMLLIElement>(null);
   const base = `/api/documents/${slug}/comments`;
@@ -136,7 +153,10 @@ export function CommentsPanel(props: CommentsPanelProps) {
     }, 'Could not add comment');
 
   const reply = (parentId: string, content: string) =>
-    run(() => api(base, { method: 'POST', body: JSON.stringify({ content, parentId }) }), 'Could not reply');
+    run(
+      () => api(base, { method: 'POST', body: JSON.stringify({ content, parentId }) }),
+      'Could not reply',
+    );
 
   const setResolved = (id: string, resolved: boolean) =>
     run(
@@ -145,7 +165,10 @@ export function CommentsPanel(props: CommentsPanelProps) {
     );
 
   const remove = (id: string, isThread: boolean) => {
-    if (!window.confirm(isThread ? 'Delete this thread and all its replies?' : 'Delete this reply?')) return;
+    if (
+      !window.confirm(isThread ? 'Delete this thread and all its replies?' : 'Delete this reply?')
+    )
+      return;
     void run(() => api(`${base}/${id}`, { method: 'DELETE' }), 'Could not delete comment');
   };
 
@@ -156,7 +179,10 @@ export function CommentsPanel(props: CommentsPanelProps) {
   const canResolve = (c: Comment) => c.author.id === userId || role !== 'VIEWER';
 
   return (
-    <aside aria-label="Comments" className="flex w-full shrink-0 flex-col border-l border-slate-200 bg-white sm:w-80">
+    <aside
+      aria-label="Comments"
+      className="flex w-full shrink-0 flex-col border-l border-slate-200 bg-white sm:w-80"
+    >
       <div className="flex h-12 items-center justify-between border-b border-slate-200 px-4">
         <h2 className="text-sm font-semibold text-slate-900">Comments</h2>
         <button
@@ -169,7 +195,11 @@ export function CommentsPanel(props: CommentsPanelProps) {
         </button>
       </div>
 
-      <div role="tablist" aria-label="Filter comments" className="flex gap-1 border-b border-slate-200 px-3 py-2">
+      <div
+        role="tablist"
+        aria-label="Filter comments"
+        className="flex gap-1 border-b border-slate-200 px-3 py-2"
+      >
         {(['open', 'resolved', 'all'] as const).map((f) => (
           <button
             key={f}
@@ -271,7 +301,11 @@ export function CommentsPanel(props: CommentsPanelProps) {
 
               {!t.resolved && (
                 <div className="mt-3">
-                  <ComposeForm placeholder="Reply…" submitLabel="Reply" onSubmit={(c) => reply(t.id, c)} />
+                  <ComposeForm
+                    placeholder="Reply…"
+                    submitLabel="Reply"
+                    onSubmit={(c) => reply(t.id, c)}
+                  />
                 </div>
               )}
             </li>

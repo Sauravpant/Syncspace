@@ -22,7 +22,10 @@ export async function callIntelligence(
   }
   if (!res.ok) {
     console.error(`Intelligence service ${path} returned ${res.status}: ${await res.text()}`);
-    throw new HttpError(res.status === 503 ? 503 : 502, 'The AI service could not process the request.');
+    throw new HttpError(
+      res.status === 503 ? 503 : 502,
+      'The AI service could not process the request.',
+    );
   }
   return res;
 }

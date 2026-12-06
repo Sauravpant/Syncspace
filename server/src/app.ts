@@ -6,6 +6,7 @@ import { CLIENT_URL } from '@/config';
 import { HttpError } from '@/lib/http-error';
 import { aiRouter } from '@/routes/ai';
 import { authRouter } from '@/routes/auth';
+import { collaboratorsRouter } from '@/routes/collaborators';
 import { commentsRouter } from '@/routes/comments';
 import { documentsRouter } from '@/routes/documents';
 import { versionsRouter } from '@/routes/versions';
@@ -24,6 +25,7 @@ app.use('/api/auth', authRouter);
 app.use('/api/documents', documentsRouter);
 app.use('/api/documents/:slug/versions', versionsRouter);
 app.use('/api/documents/:slug/comments', commentsRouter);
+app.use('/api/documents/:slug/collaborators', collaboratorsRouter);
 app.use('/api', aiRouter);
 
 app.use((_req, res) => {

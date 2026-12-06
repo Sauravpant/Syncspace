@@ -9,6 +9,7 @@ const WS_URL = import.meta.env.VITE_WS_URL ?? 'ws://localhost:3001';
 const CLOSE_UNAUTHORIZED = 4001;
 const CLOSE_FORBIDDEN = 4003;
 const CLOSE_NOT_FOUND = 4004;
+const CLOSE_ACCESS_CHANGED = 4009;
 
 export type ConnectionStatus = 'connecting' | 'connected' | 'disconnected';
 
@@ -19,6 +20,8 @@ export type YjsSession = {
   synced: boolean;
   /** Set when the server refuses access; the provider stops reconnecting. */
   fatalError: string | null;
+  /** Bumped when the server reports a role change; refetch the role. */
+  accessRevision: number;
 };
 
 async function fetchWsToken(): Promise<string> {
@@ -27,12 +30,14 @@ async function fetchWsToken(): Promise<string> {
 
 /**
  * One Y.Doc + WebsocketProvider per document. Tokens are single-use, so a
- * fresh one is fetched before every (re)connect.
+ * fresh one is fetched before every (re)connect. `guest` connects without a
+ * token (read-only, public documents only); `null` waits for auth to load.
  */
-export function useYjs(slug: string): YjsSession | null {
+export function useYjs(slug: string, mode: 'user' | 'guest' | null): YjsSession | null {
   const [session, setSession] = useState<YjsSession | null>(null);
 
   useEffect(() => {
+    if (!mode) return;
     const doc = new Y.Doc();
     const provider = new WebsocketProvider(`${WS_URL}/yjs`, slug, doc, {
       connect: false,
@@ -44,6 +49,7 @@ export function useYjs(slug: string): YjsSession | null {
     };
 
     const refreshToken = async () => {
+      if (mode === 'guest') return;
       try {
         provider.params = { token: await fetchWsToken() };
       } catch {
@@ -60,11 +66,21 @@ export function useYjs(slug: string): YjsSession | null {
         update({ fatalError: event?.reason || 'You no longer have access to this document' });
         return;
       }
+      if (code === CLOSE_ACCESS_CHANGED) {
+        setSession((s) => (s && !disposed ? { ...s, accessRevision: s.accessRevision + 1 } : s));
+      }
       // The old token is spent (or was rejected); get a new one for the retry.
       if (code === CLOSE_UNAUTHORIZED || provider.shouldConnect) void refreshToken();
     });
 
-    setSession({ doc, provider, status: 'connecting', synced: false, fatalError: null });
+    setSession({
+      doc,
+      provider,
+      status: 'connecting',
+      synced: false,
+      fatalError: null,
+      accessRevision: 0,
+    });
     void refreshToken().then(() => {
       if (!disposed) provider.connect();
     });
@@ -73,8 +89,9 @@ export function useYjs(slug: string): YjsSession | null {
       disposed = true;
       provider.destroy();
       doc.destroy();
+      setSession(null);
     };
-  }, [slug]);
+  }, [slug, mode]);
 
   return session;
 }

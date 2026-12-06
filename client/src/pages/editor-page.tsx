@@ -1,13 +1,14 @@
-import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { UserMenu } from '@/components/auth/user-menu';
 import { ActiveUsers } from '@/components/editor/active-users';
 import { CollaborativeEditor, type EditorPanel } from '@/components/editor/collaborative-editor';
 import { DocumentTitle } from '@/components/editor/document-title';
+import { ShareModal } from '@/components/editor/share-modal';
 import { EmptyState } from '@/components/ui/empty-state';
 import { useYjs } from '@/hooks/use-yjs';
 import { api, API_URL } from '@/lib/api';
-import { useAuth } from '@/providers/auth-provider';
+import { type User, useAuth } from '@/providers/auth-provider';
 import { toast } from '@/stores/toast-store';
 import type { DocumentSummary } from '@/types/document';
 
@@ -17,8 +18,26 @@ export function EditorPage() {
   const { slug = '' } = useParams();
   const [doc, setDoc] = useState<DocumentSummary | null>(null);
   const [load, setLoad] = useState<LoadState>({ status: 'loading' });
-  const session = useYjs(slug);
-  const { user } = useAuth();
+  const { user: authUser, loading: authLoading, login } = useAuth();
+  const guest = !authLoading && !authUser;
+  const session = useYjs(slug, authLoading ? null : guest ? 'guest' : 'user');
+  // Anonymous visitors of public documents get a throwaway identity for presence.
+  const guestUser = useMemo<User>(
+    () => ({
+      id: `guest-${crypto.randomUUID()}`,
+      name: 'Guest',
+      email: null,
+      avatarUrl: null,
+      createdAt: '',
+    }),
+    [],
+  );
+  const user = authUser ?? (guest ? guestUser : null);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareRevision, setShareRevision] = useState(0);
+  const accessRevision = (session?.accessRevision ?? 0) + shareRevision;
   const [panel, setPanel] = useState<EditorPanel>('none');
   const togglePanel = (p: EditorPanel) => setPanel((cur) => (cur === p ? 'none' : p));
 
@@ -41,7 +60,7 @@ export function EditorPage() {
     return () => {
       cancelled = true;
     };
-  }, [slug]);
+  }, [slug, accessRevision]);
 
   useEffect(() => {
     if (doc) document.title = `${doc.title} · SyncSpace`;
@@ -89,6 +108,8 @@ export function EditorPage() {
   };
 
   const error = load.status === 'error' ? load.message : session?.fatalError;
+  // A private document asks visitors to sign in rather than saying it doesn't exist.
+  if (error && guest) return <Navigate to="/login" replace state={{ from: location }} />;
   if (error) {
     return (
       <main className="mx-auto max-w-xl px-6 py-20">
@@ -127,26 +148,45 @@ export function EditorPage() {
         )}
         <div className="ml-auto flex items-center gap-3">
           {session && user && <ActiveUsers provider={session.provider} selfId={user.id} />}
-          <button
-            type="button"
-            onClick={() => void exportPdf()}
-            disabled={exporting}
-            className="rounded-md px-2.5 py-1.5 text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50"
-          >
-            {exporting ? 'Exporting…' : 'Export PDF'}
-          </button>
-          {(['ai', 'comments', 'history'] as const).map((p) => (
+          {guest ? (
             <button
-              key={p}
               type="button"
-              onClick={() => togglePanel(p)}
-              aria-pressed={panel === p}
-              className="rounded-md px-2.5 py-1.5 text-sm capitalize text-slate-600 hover:bg-slate-100 hover:text-slate-900 aria-pressed:bg-slate-100 aria-pressed:text-slate-900"
+              onClick={login}
+              className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800"
             >
-              {p === 'ai' ? '✨ AI' : p}
+              Sign in
             </button>
-          ))}
-          <UserMenu />
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => setShareOpen(true)}
+                className="rounded-md border border-slate-200 px-2.5 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Share
+              </button>
+              <button
+                type="button"
+                onClick={() => void exportPdf()}
+                disabled={exporting}
+                className="rounded-md px-2.5 py-1.5 text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50"
+              >
+                {exporting ? 'Exporting…' : 'Export PDF'}
+              </button>
+              {(['ai', 'comments', 'history'] as const).map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => togglePanel(p)}
+                  aria-pressed={panel === p}
+                  className="rounded-md px-2.5 py-1.5 text-sm capitalize text-slate-600 hover:bg-slate-100 hover:text-slate-900 aria-pressed:bg-slate-100 aria-pressed:text-slate-900"
+                >
+                  {p === 'ai' ? '✨ AI' : p}
+                </button>
+              ))}
+              <UserMenu />
+            </>
+          )}
         </div>
       </header>
 
@@ -156,14 +196,28 @@ export function EditorPage() {
           session={session}
           role={doc.role}
           user={user}
-          panel={panel}
+          panel={guest ? 'none' : panel}
           onPanelChange={setPanel}
+          guest={guest}
         />
       ) : (
         <div aria-busy="true" className="mx-auto w-full max-w-3xl space-y-3 px-4 py-8 sm:px-0">
           <div className="h-4 w-3/4 animate-pulse rounded bg-slate-100" />
           <div className="h-4 w-full animate-pulse rounded bg-slate-100" />
         </div>
+      )}
+      {authUser && (
+        <ShareModal
+          open={shareOpen}
+          slug={slug}
+          userId={authUser.id}
+          onClose={() => setShareOpen(false)}
+          onChanged={() => setShareRevision((n) => n + 1)}
+          onLeft={() => {
+            toast.success('You left the document');
+            navigate('/');
+          }}
+        />
       )}
     </div>
   );

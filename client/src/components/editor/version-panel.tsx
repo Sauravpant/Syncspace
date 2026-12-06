@@ -16,7 +16,14 @@ type VersionPanelProps = {
 
 const PAGE_SIZE = 20;
 
-export function VersionPanel({ slug, canEdit, selectedId, onSelect, onClose, refreshKey }: VersionPanelProps) {
+export function VersionPanel({
+  slug,
+  canEdit,
+  selectedId,
+  onSelect,
+  onClose,
+  refreshKey,
+}: VersionPanelProps) {
   const [versions, setVersions] = useState<Version[]>([]);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
@@ -27,7 +34,9 @@ export function VersionPanel({ slug, canEdit, selectedId, onSelect, onClose, ref
     async (p: number) => {
       setLoading(true);
       try {
-        const data = await api<VersionList>(`/api/documents/${slug}/versions?page=${p}&limit=${PAGE_SIZE}`);
+        const data = await api<VersionList>(
+          `/api/documents/${slug}/versions?page=${p}&limit=${PAGE_SIZE}`,
+        );
         setVersions((prev) => (p === 1 ? data.versions : [...prev, ...data.versions]));
         setHasMore(p < data.pagination.totalPages);
         setPage(p);

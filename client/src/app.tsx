@@ -14,8 +14,9 @@ export function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route element={<AuthGuard />}>
             <Route path="/" element={<DashboardPage />} />
-            <Route path="/d/:slug" element={<EditorPage />} />
           </Route>
+          {/* Public documents open without signing in; the page handles auth itself. */}
+          <Route path="/d/:slug" element={<EditorPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         <Toaster />

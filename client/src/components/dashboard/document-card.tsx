@@ -99,7 +99,9 @@ export function DocumentCard({ document: doc, onRename, onDelete }: DocumentCard
       <footer className="mt-3 flex items-center justify-between text-xs text-slate-500">
         <span>Edited {timeAgo(doc.updatedAt)}</span>
         <span className="flex items-center gap-2">
-          {doc.isPublic && <span className="rounded bg-sky-50 px-1.5 py-0.5 text-sky-700">Public</span>}
+          {doc.isPublic && (
+            <span className="rounded bg-sky-50 px-1.5 py-0.5 text-sky-700">Public</span>
+          )}
           {doc.role !== 'OWNER' && (
             <span className="rounded bg-slate-100 px-1.5 py-0.5">{ROLE_LABEL[doc.role]}</span>
           )}

@@ -1,14 +1,14 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
-import { requireAuth } from '@/middleware/auth';
+import { optionalAuth, requireAuth } from '@/middleware/auth';
 import {
   getDocumentDetail,
   getDocumentSummary,
   getDocumentWithRole,
   listDocuments,
 } from '@/services/document-service';
-import { closeDeletedRoom } from '@/ws/yjs-server';
+import { closeDeletedRoom, recheckAccess } from '@/ws/yjs-server';
 
 const listQuery = z.object({
   page: z.coerce.number().int().min(1).default(1),
@@ -30,6 +30,14 @@ const updateBody = z
 
 export const documentsRouter = Router();
 
+// Public documents are readable without signing in.
+documentsRouter.get('/:slug', optionalAuth, async (req, res) => {
+  res.json({
+    success: true,
+    data: await getDocumentDetail(req.params.slug as string, req.user?.userId ?? null),
+  });
+});
+
 documentsRouter.use(requireAuth);
 
 documentsRouter.post('/', async (req, res) => {
@@ -44,10 +52,6 @@ documentsRouter.get('/', async (req, res) => {
   res.json({ success: true, data: await listDocuments(req.user!.userId, params) });
 });
 
-documentsRouter.get('/:slug', async (req, res) => {
-  res.json({ success: true, data: await getDocumentDetail(req.params.slug, req.user!.userId) });
-});
-
 documentsRouter.patch('/:slug', async (req, res) => {
   const body = updateBody.parse(req.body);
   const userId = req.user!.userId;
@@ -58,6 +62,9 @@ documentsRouter.patch('/:slug', async (req, res) => {
     body.isPublic !== undefined ? 'OWNER' : 'EDITOR',
   );
   await prisma.document.update({ where: { id: document.id }, data: body });
+  if (body.isPublic !== undefined && body.isPublic !== document.isPublic) {
+    await recheckAccess(document.slug);
+  }
   res.json({ success: true, data: await getDocumentSummary(document.id, userId) });
 });
 

@@ -22,3 +22,10 @@ export const requireAuth: RequestHandler = (req, res, next) => {
   req.user = user;
   next();
 };
+
+/** Sets `req.user` when a valid session cookie is present; never rejects. */
+export const optionalAuth: RequestHandler = (req, _res, next) => {
+  const token: unknown = req.cookies?.[AUTH_COOKIE];
+  req.user = (typeof token === 'string' && verifyJwt(token)) || undefined;
+  next();
+};

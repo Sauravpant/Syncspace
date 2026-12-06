@@ -50,7 +50,8 @@ export function DashboardPage() {
 
   // Keep the debounced search in the URL; a new search starts at page 1.
   useEffect(() => {
-    if (search !== (params.get('search') ?? '')) updateParams({ search: search || null, page: null });
+    if (search !== (params.get('search') ?? ''))
+      updateParams({ search: search || null, page: null });
   }, [search, params, updateParams]);
 
   const requestId = useRef(0);
@@ -199,7 +200,12 @@ export function DashboardPage() {
                 className={`grid gap-4 transition-opacity sm:grid-cols-2 lg:grid-cols-3 ${loading ? 'opacity-60' : ''}`}
               >
                 {docs.map((doc) => (
-                  <DocumentCard key={doc.id} document={doc} onRename={setRenaming} onDelete={setDeleting} />
+                  <DocumentCard
+                    key={doc.id}
+                    document={doc}
+                    onRename={setRenaming}
+                    onDelete={setDeleting}
+                  />
                 ))}
               </div>
             )}

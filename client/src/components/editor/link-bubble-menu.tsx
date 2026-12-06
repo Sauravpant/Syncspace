@@ -5,7 +5,8 @@ import { editLink } from '@/components/editor/link-actions';
 export function LinkBubbleMenu({ editor }: { editor: Editor }) {
   const href = useEditorState({
     editor,
-    selector: ({ editor: e }) => (e.isActive('link') ? (e.getAttributes('link').href as string) : null),
+    selector: ({ editor: e }) =>
+      e.isActive('link') ? (e.getAttributes('link').href as string) : null,
   });
 
   return (

@@ -36,7 +36,8 @@ function textHtml(node: Y.XmlText): string {
       if (marks.underline) out = `<u>${out}</u>`;
       if (marks.strike) out = `<s>${out}</s>`;
       const href = (marks.link as { href?: unknown } | undefined)?.href;
-      if (typeof href === 'string' && SAFE_URL.test(href)) out = `<a href="${esc(href)}">${out}</a>`;
+      if (typeof href === 'string' && SAFE_URL.test(href))
+        out = `<a href="${esc(href)}">${out}</a>`;
       return out;
     })
     .join('');
@@ -45,7 +46,9 @@ function textHtml(node: Y.XmlText): string {
 function childrenHtml(node: Y.XmlFragment | Y.XmlElement): string {
   return node
     .toArray()
-    .map((child) => (child instanceof Y.XmlText ? textHtml(child) : elementHtml(child as Y.XmlElement)))
+    .map((child) =>
+      child instanceof Y.XmlText ? textHtml(child) : elementHtml(child as Y.XmlElement),
+    )
     .join('');
 }
 
@@ -106,7 +109,9 @@ export function docToText(doc: Y.Doc): string {
         }
         const el = child as Y.XmlElement;
         if (el.nodeName === 'hardBreak') return '\n';
-        const hasBlocks = el.toArray().some((c) => c instanceof Y.XmlElement && !INLINE.has(c.nodeName));
+        const hasBlocks = el
+          .toArray()
+          .some((c) => c instanceof Y.XmlElement && !INLINE.has(c.nodeName));
         if (hasBlocks) {
           walk(el);
           return '';

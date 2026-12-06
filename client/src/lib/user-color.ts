@@ -1,7 +1,16 @@
 const CURSOR_COLORS = [
-  '#E5484D', '#12A594', '#0090FF', '#30A46C',
-  '#F5A524', '#AB4ABA', '#3E63DD', '#E54666',
-  '#8E4EC6', '#0D74CE', '#D6409F', '#46A758',
+  '#E5484D',
+  '#12A594',
+  '#0090FF',
+  '#30A46C',
+  '#F5A524',
+  '#AB4ABA',
+  '#3E63DD',
+  '#E54666',
+  '#8E4EC6',
+  '#0D74CE',
+  '#D6409F',
+  '#46A758',
 ];
 
 /** Deterministic: the same user always gets the same color. */

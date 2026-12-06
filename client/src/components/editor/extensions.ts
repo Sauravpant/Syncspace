@@ -46,14 +46,27 @@ function renderSelection(user: Record<string, unknown>) {
   const u = user as Partial<PresenceUser>;
   return u.idle
     ? {}
-    : { nodeName: 'span', class: 'collab-selection', style: `background-color: ${u.color ?? '#64748b'}33` };
+    : {
+        nodeName: 'span',
+        class: 'collab-selection',
+        style: `background-color: ${u.color ?? '#64748b'}33`,
+      };
 }
 
 /** Editor extensions bound to a live, shared Yjs document (Yjs also owns undo/redo). */
-export function editorExtensions(doc: Y.Doc, provider: WebsocketProvider, user: PresenceUser): Extensions {
+export function editorExtensions(
+  doc: Y.Doc,
+  provider: WebsocketProvider,
+  user: PresenceUser,
+): Extensions {
   return [
     ...contentExtensions(doc),
-    CollaborationCaret.configure({ provider, user, render: renderCaret, selectionRender: renderSelection }),
+    CollaborationCaret.configure({
+      provider,
+      user,
+      render: renderCaret,
+      selectionRender: renderSelection,
+    }),
   ];
 }
 

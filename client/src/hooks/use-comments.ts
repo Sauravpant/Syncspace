@@ -8,7 +8,7 @@ import type { CommentThread } from '@/types/comment';
  * Loads a document's comment threads and refetches whenever the server bumps
  * `meta.commentsRev` in the shared Yjs doc (i.e. someone changed a comment).
  */
-export function useComments(slug: string, doc: Y.Doc) {
+export function useComments(slug: string, doc: Y.Doc, enabled = true) {
   const [threads, setThreads] = useState<CommentThread[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -23,6 +23,7 @@ export function useComments(slug: string, doc: Y.Doc) {
   }, [slug]);
 
   useEffect(() => {
+    if (!enabled) return;
     void reload();
     const meta = doc.getMap('meta');
     const onChange = (event: Y.YMapEvent<unknown>) => {
@@ -30,7 +31,7 @@ export function useComments(slug: string, doc: Y.Doc) {
     };
     meta.observe(onChange);
     return () => meta.unobserve(onChange);
-  }, [doc, reload]);
+  }, [doc, reload, enabled]);
 
   return { threads, loading, reload };
 }

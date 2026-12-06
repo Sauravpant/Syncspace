@@ -20,7 +20,13 @@ function decodeBase64(b64: string): Uint8Array {
 }
 
 /** Read-only render of a snapshot in its own local Y.Doc (never synced). */
-export function VersionPreview({ slug, version, canEdit, onBack, onRestored }: VersionPreviewProps) {
+export function VersionPreview({
+  slug,
+  version,
+  canEdit,
+  onBack,
+  onRestored,
+}: VersionPreviewProps) {
   const [doc] = useState(() => new Y.Doc());
   const [loaded, setLoaded] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -34,7 +40,9 @@ export function VersionPreview({ slug, version, canEdit, onBack, onRestored }: V
         Y.applyUpdate(doc, decodeBase64(v.content));
         setLoaded(true);
       })
-      .catch((err: unknown) => toast.error(err instanceof Error ? err.message : 'Could not load version'));
+      .catch((err: unknown) =>
+        toast.error(err instanceof Error ? err.message : 'Could not load version'),
+      );
     return () => {
       cancelled = true;
     };
@@ -47,7 +55,10 @@ export function VersionPreview({ slug, version, canEdit, onBack, onRestored }: V
       extensions: contentExtensions(doc),
       editable: false,
       editorProps: {
-        attributes: { class: 'prose prose-slate max-w-none px-4 py-8 sm:px-0', 'aria-label': 'Version content' },
+        attributes: {
+          class: 'prose prose-slate max-w-none px-4 py-8 sm:px-0',
+          'aria-label': 'Version content',
+        },
       },
     },
     [doc],
@@ -56,7 +67,10 @@ export function VersionPreview({ slug, version, canEdit, onBack, onRestored }: V
   const restore = async () => {
     setRestoring(true);
     try {
-      await api(`/api/documents/${slug}/versions/${version.id}/restore`, { method: 'POST', body: '{}' });
+      await api(`/api/documents/${slug}/versions/${version.id}/restore`, {
+        method: 'POST',
+        body: '{}',
+      });
       toast.success('Version restored. The previous state was saved as a version.');
       setConfirming(false);
       onRestored();
@@ -76,7 +90,8 @@ export function VersionPreview({ slug, version, canEdit, onBack, onRestored }: V
         className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900"
       >
         <span className="flex-1">
-          Viewing {VERSION_KIND_LABEL[version.kind].toLowerCase()} from {when} by {version.createdBy.name}
+          Viewing {VERSION_KIND_LABEL[version.kind].toLowerCase()} from {when} by{' '}
+          {version.createdBy.name}
           {version.title ? ` · “${version.title}”` : ''}
         </span>
         <button type="button" onClick={onBack} className="rounded-md px-2 py-1 hover:bg-amber-100">

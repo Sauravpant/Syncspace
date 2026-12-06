@@ -38,13 +38,19 @@ export function ActiveUsers({ provider, selfId }: ActiveUsersProps) {
   const extra = users.length - visible.length;
 
   return (
-    <ul aria-label={`${users.length} other ${users.length === 1 ? 'person' : 'people'} here`} className="flex -space-x-1.5">
+    <ul
+      aria-label={`${users.length} other ${users.length === 1 ? 'person' : 'people'} here`}
+      className="flex -space-x-1.5"
+    >
       {visible.map((u) => (
         <Avatar key={u.id} user={u} />
       ))}
       {extra > 0 && (
         <li
-          title={users.slice(MAX_VISIBLE).map((u) => u.name).join(', ')}
+          title={users
+            .slice(MAX_VISIBLE)
+            .map((u) => u.name)
+            .join(', ')}
           className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-200 text-xs font-medium text-slate-700 ring-2 ring-white"
         >
           +{extra}
