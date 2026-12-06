@@ -1,5 +1,8 @@
 import { EditorContent, useEditor } from '@tiptap/react';
-import { useEffect, useMemo, useState } from 'react';
+import { BubbleMenu } from '@tiptap/react/menus';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { CommentsPanel } from '@/components/comments/comments-panel';
+import { CommentHighlights, REFRESH_META } from '@/components/editor/comment-highlights';
 import { ConnectionStatus } from '@/components/editor/connection-status';
 import { EditorFooter } from '@/components/editor/editor-footer';
 import { EditorToolbar } from '@/components/editor/editor-toolbar';
@@ -9,37 +12,50 @@ import { createSlashCommand, type SlashMenuState } from '@/components/editor/sla
 import { SlashMenu } from '@/components/editor/slash-menu';
 import { VersionPanel } from '@/components/editor/version-panel';
 import { VersionPreview } from '@/components/editor/version-preview';
+import { useComments } from '@/hooks/use-comments';
 import { useIdle } from '@/hooks/use-idle';
 import type { YjsSession } from '@/hooks/use-yjs';
+import { anchorFromSelection, rangeFromAnchor } from '@/lib/comment-anchors';
 import { userColor } from '@/lib/user-color';
 import type { User } from '@/providers/auth-provider';
+import type { CommentSelection } from '@/types/comment';
+import type { DocumentRole } from '@/types/document';
 import type { PresenceUser } from '@/types/presence';
 import type { Version } from '@/types/version';
+
+export type EditorPanel = 'none' | 'history' | 'comments';
 
 type CollaborativeEditorProps = {
   slug: string;
   session: YjsSession;
-  readOnly: boolean;
+  role: DocumentRole;
   user: User;
-  historyOpen: boolean;
-  onCloseHistory: () => void;
+  panel: EditorPanel;
+  onPanelChange: (panel: EditorPanel) => void;
 };
 
 const IDLE_AFTER_MS = 5 * 60 * 1000;
 
-export function CollaborativeEditor({
-  slug,
-  session,
-  readOnly,
-  user,
-  historyOpen,
-  onCloseHistory,
-}: CollaborativeEditorProps) {
+export function CollaborativeEditor({ slug, session, role, user, panel, onPanelChange }: CollaborativeEditorProps) {
+  const readOnly = role === 'VIEWER';
   const [preview, setPreview] = useState<Version | null>(null);
   const [historyRefresh, setHistoryRefresh] = useState(0);
   const [slashMenu, setSlashMenu] = useState<SlashMenuState>(null);
   const [slashCommand] = useState(() => createSlashCommand(setSlashMenu));
+  const [activeCommentId, setActiveCommentId] = useState<string | null>(null);
+  const [draft, setDraft] = useState<CommentSelection | null>(null);
   const idle = useIdle(IDLE_AFTER_MS);
+  const comments = useComments(slug, session.doc);
+
+  // Clicking a highlight in the text opens its thread.
+  const [commentHighlights] = useState(() =>
+    CommentHighlights.configure({
+      onActivate: (id) => {
+        setActiveCommentId(id);
+        onPanelChange('comments');
+      },
+    }),
+  );
 
   const presence = useMemo<PresenceUser>(
     () => ({
@@ -54,7 +70,11 @@ export function CollaborativeEditor({
 
   const editor = useEditor(
     {
-      extensions: [...editorExtensions(session.doc, session.provider, presence), slashCommand],
+      extensions: [
+        ...editorExtensions(session.doc, session.provider, presence),
+        slashCommand,
+        commentHighlights,
+      ],
       editable: !readOnly,
       editorProps: {
         attributes: {
@@ -73,6 +93,34 @@ export function CollaborativeEditor({
   useEffect(() => {
     editor?.commands.updateUser({ ...presence, idle });
   }, [editor, presence, idle]);
+
+  // Push comment threads into the highlight plugin.
+  useEffect(() => {
+    if (!editor || editor.isDestroyed) return;
+    editor.storage.commentHighlights.threads = comments.threads;
+    editor.storage.commentHighlights.activeId = activeCommentId;
+    editor.view.dispatch(editor.state.tr.setMeta(REFRESH_META, true));
+  }, [editor, comments.threads, activeCommentId]);
+
+  const startComment = useCallback(() => {
+    if (!editor) return;
+    const anchor = anchorFromSelection(editor.state);
+    if (!anchor) return;
+    setDraft(anchor);
+    setActiveCommentId(null);
+    onPanelChange('comments');
+  }, [editor, onPanelChange]);
+
+  const showComment = useCallback(
+    (id: string) => {
+      setActiveCommentId(id);
+      const thread = comments.threads.find((t) => t.id === id);
+      if (!editor || !thread?.selection) return;
+      const range = rangeFromAnchor(editor.state, thread.selection);
+      if (range) editor.chain().setTextSelection(range).scrollIntoView().run();
+    },
+    [editor, comments.threads],
+  );
 
   if (!editor) return null;
 
@@ -112,7 +160,8 @@ export function CollaborativeEditor({
           <ConnectionStatus session={session} />
         </EditorFooter>
       </div>
-      {historyOpen && (
+
+      {panel === 'history' && (
         <VersionPanel
           slug={slug}
           canEdit={!readOnly}
@@ -120,11 +169,46 @@ export function CollaborativeEditor({
           onSelect={setPreview}
           onClose={() => {
             setPreview(null);
-            onCloseHistory();
+            onPanelChange('none');
           }}
           refreshKey={historyRefresh}
         />
       )}
+      {panel === 'comments' && (
+        <CommentsPanel
+          slug={slug}
+          threads={comments.threads}
+          loading={comments.loading}
+          reload={comments.reload}
+          userId={user.id}
+          role={role}
+          activeId={activeCommentId}
+          onActivate={showComment}
+          draft={draft}
+          onDraftDone={() => setDraft(null)}
+          onClose={() => {
+            setDraft(null);
+            setActiveCommentId(null);
+            onPanelChange('none');
+          }}
+        />
+      )}
+
+      <BubbleMenu
+        editor={editor}
+        pluginKey="commentBubbleMenu"
+        shouldShow={({ editor: e, state }) => !state.selection.empty && !e.isActive('link') && !e.isActive('codeBlock')}
+        className="rounded-lg border border-slate-200 bg-white p-1 shadow-lg"
+      >
+        <button
+          type="button"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={startComment}
+          className="rounded-md px-2.5 py-1 text-sm font-medium text-slate-700 hover:bg-slate-100"
+        >
+          💬 Comment
+        </button>
+      </BubbleMenu>
       <LinkBubbleMenu editor={editor} />
       <SlashMenu state={slashMenu} />
     </div>

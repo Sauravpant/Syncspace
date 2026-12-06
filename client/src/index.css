@@ -132,3 +132,17 @@
 .collab-caret.is-idle {
   display: none;
 }
+
+/* Comment highlights */
+.comment-highlight {
+  background-color: rgb(253 224 71 / 0.45);
+  border-bottom: 2px solid rgb(234 179 8);
+  cursor: pointer;
+}
+.comment-highlight.is-active {
+  background-color: rgb(250 204 21 / 0.75);
+}
+.comment-highlight.is-resolved {
+  background-color: transparent;
+  border-bottom: 1px dashed rgb(203 213 225);
+}

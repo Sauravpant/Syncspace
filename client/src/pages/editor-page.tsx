@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { UserMenu } from '@/components/auth/user-menu';
 import { ActiveUsers } from '@/components/editor/active-users';
-import { CollaborativeEditor } from '@/components/editor/collaborative-editor';
+import { CollaborativeEditor, type EditorPanel } from '@/components/editor/collaborative-editor';
 import { DocumentTitle } from '@/components/editor/document-title';
 import { EmptyState } from '@/components/ui/empty-state';
 import { useYjs } from '@/hooks/use-yjs';
@@ -19,7 +19,8 @@ export function EditorPage() {
   const [load, setLoad] = useState<LoadState>({ status: 'loading' });
   const session = useYjs(slug);
   const { user } = useAuth();
-  const [historyOpen, setHistoryOpen] = useState(false);
+  const [panel, setPanel] = useState<EditorPanel>('none');
+  const togglePanel = (p: EditorPanel) => setPanel((cur) => (cur === p ? 'none' : p));
 
   useEffect(() => {
     let cancelled = false;
@@ -98,14 +99,17 @@ export function EditorPage() {
         )}
         <div className="ml-auto flex items-center gap-3">
           {session && user && <ActiveUsers provider={session.provider} selfId={user.id} />}
-          <button
-            type="button"
-            onClick={() => setHistoryOpen((o) => !o)}
-            aria-pressed={historyOpen}
-            className="rounded-md px-2.5 py-1.5 text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900 aria-pressed:bg-slate-100 aria-pressed:text-slate-900"
-          >
-            History
-          </button>
+          {(['comments', 'history'] as const).map((p) => (
+            <button
+              key={p}
+              type="button"
+              onClick={() => togglePanel(p)}
+              aria-pressed={panel === p}
+              className="rounded-md px-2.5 py-1.5 text-sm capitalize text-slate-600 hover:bg-slate-100 hover:text-slate-900 aria-pressed:bg-slate-100 aria-pressed:text-slate-900"
+            >
+              {p}
+            </button>
+          ))}
           <UserMenu />
         </div>
       </header>
@@ -114,10 +118,10 @@ export function EditorPage() {
         <CollaborativeEditor
           slug={slug}
           session={session}
-          readOnly={readOnly}
+          role={doc.role}
           user={user}
-          historyOpen={historyOpen}
-          onCloseHistory={() => setHistoryOpen(false)}
+          panel={panel}
+          onPanelChange={setPanel}
         />
       ) : (
         <div aria-busy="true" className="mx-auto w-full max-w-3xl space-y-3 px-4 py-8 sm:px-0">
