@@ -7,17 +7,36 @@ import { editorExtensions } from '@/components/editor/extensions';
 import { LinkBubbleMenu } from '@/components/editor/link-bubble-menu';
 import { createSlashCommand, type SlashMenuState } from '@/components/editor/slash-command';
 import { SlashMenu } from '@/components/editor/slash-menu';
+import { VersionPanel } from '@/components/editor/version-panel';
+import { VersionPreview } from '@/components/editor/version-preview';
 import { useIdle } from '@/hooks/use-idle';
 import type { YjsSession } from '@/hooks/use-yjs';
 import { userColor } from '@/lib/user-color';
 import type { User } from '@/providers/auth-provider';
 import type { PresenceUser } from '@/types/presence';
+import type { Version } from '@/types/version';
 
-type CollaborativeEditorProps = { session: YjsSession; readOnly: boolean; user: User };
+type CollaborativeEditorProps = {
+  slug: string;
+  session: YjsSession;
+  readOnly: boolean;
+  user: User;
+  historyOpen: boolean;
+  onCloseHistory: () => void;
+};
 
 const IDLE_AFTER_MS = 5 * 60 * 1000;
 
-export function CollaborativeEditor({ session, readOnly, user }: CollaborativeEditorProps) {
+export function CollaborativeEditor({
+  slug,
+  session,
+  readOnly,
+  user,
+  historyOpen,
+  onCloseHistory,
+}: CollaborativeEditorProps) {
+  const [preview, setPreview] = useState<Version | null>(null);
+  const [historyRefresh, setHistoryRefresh] = useState(0);
   const [slashMenu, setSlashMenu] = useState<SlashMenuState>(null);
   const [slashCommand] = useState(() => createSlashCommand(setSlashMenu));
   const idle = useIdle(IDLE_AFTER_MS);
@@ -57,29 +76,57 @@ export function CollaborativeEditor({ session, readOnly, user }: CollaborativeEd
 
   if (!editor) return null;
 
+  const loading = !session.synced && session.status !== 'disconnected' && editor.isEmpty;
+
   return (
-    <>
-      {!readOnly && <EditorToolbar editor={editor} />}
-      <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-3xl">
-          {!session.synced && session.status !== 'disconnected' && editor.isEmpty ? (
-            <div aria-busy="true" className="space-y-3 px-4 py-8 sm:px-0">
-              <div className="h-4 w-3/4 animate-pulse rounded bg-slate-100" />
-              <div className="h-4 w-full animate-pulse rounded bg-slate-100" />
-              <div className="h-4 w-5/6 animate-pulse rounded bg-slate-100" />
-            </div>
-          ) : null}
-          <EditorContent
-            editor={editor}
-            className={!session.synced && session.status !== 'disconnected' && editor.isEmpty ? 'hidden' : ''}
-          />
+    <div className="flex min-h-0 flex-1">
+      {preview && (
+        <VersionPreview
+          key={preview.id}
+          slug={slug}
+          version={preview}
+          canEdit={!readOnly}
+          onBack={() => setPreview(null)}
+          onRestored={() => {
+            setPreview(null);
+            setHistoryRefresh((n) => n + 1);
+          }}
+        />
+      )}
+      {/* Kept mounted while previewing so the live editor keeps its state. */}
+      <div className={`min-w-0 flex-1 flex-col ${preview ? 'hidden' : 'flex'}`}>
+        {!readOnly && <EditorToolbar editor={editor} />}
+        <div className="flex-1 overflow-y-auto">
+          <div className="mx-auto max-w-3xl">
+            {loading && (
+              <div aria-busy="true" className="space-y-3 px-4 py-8 sm:px-0">
+                <div className="h-4 w-3/4 animate-pulse rounded bg-slate-100" />
+                <div className="h-4 w-full animate-pulse rounded bg-slate-100" />
+                <div className="h-4 w-5/6 animate-pulse rounded bg-slate-100" />
+              </div>
+            )}
+            <EditorContent editor={editor} className={loading ? 'hidden' : ''} />
+          </div>
         </div>
+        <EditorFooter editor={editor}>
+          <ConnectionStatus session={session} />
+        </EditorFooter>
       </div>
-      <EditorFooter editor={editor}>
-        <ConnectionStatus session={session} />
-      </EditorFooter>
+      {historyOpen && (
+        <VersionPanel
+          slug={slug}
+          canEdit={!readOnly}
+          selectedId={preview?.id ?? null}
+          onSelect={setPreview}
+          onClose={() => {
+            setPreview(null);
+            onCloseHistory();
+          }}
+          refreshKey={historyRefresh}
+        />
+      )}
       <LinkBubbleMenu editor={editor} />
       <SlashMenu state={slashMenu} />
-    </>
+    </div>
   );
 }

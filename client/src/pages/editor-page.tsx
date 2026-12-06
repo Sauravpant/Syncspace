@@ -19,6 +19,7 @@ export function EditorPage() {
   const [load, setLoad] = useState<LoadState>({ status: 'loading' });
   const session = useYjs(slug);
   const { user } = useAuth();
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -97,12 +98,27 @@ export function EditorPage() {
         )}
         <div className="ml-auto flex items-center gap-3">
           {session && user && <ActiveUsers provider={session.provider} selfId={user.id} />}
+          <button
+            type="button"
+            onClick={() => setHistoryOpen((o) => !o)}
+            aria-pressed={historyOpen}
+            className="rounded-md px-2.5 py-1.5 text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900 aria-pressed:bg-slate-100 aria-pressed:text-slate-900"
+          >
+            History
+          </button>
           <UserMenu />
         </div>
       </header>
 
       {doc && session && user ? (
-        <CollaborativeEditor session={session} readOnly={readOnly} user={user} />
+        <CollaborativeEditor
+          slug={slug}
+          session={session}
+          readOnly={readOnly}
+          user={user}
+          historyOpen={historyOpen}
+          onCloseHistory={() => setHistoryOpen(false)}
+        />
       ) : (
         <div aria-busy="true" className="mx-auto w-full max-w-3xl space-y-3 px-4 py-8 sm:px-0">
           <div className="h-4 w-3/4 animate-pulse rounded bg-slate-100" />

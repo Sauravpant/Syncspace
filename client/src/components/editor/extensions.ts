@@ -49,8 +49,16 @@ function renderSelection(user: Record<string, unknown>) {
     : { nodeName: 'span', class: 'collab-selection', style: `background-color: ${u.color ?? '#64748b'}33` };
 }
 
-/** Editor extensions bound to a Yjs document (Yjs also owns undo/redo). */
+/** Editor extensions bound to a live, shared Yjs document (Yjs also owns undo/redo). */
 export function editorExtensions(doc: Y.Doc, provider: WebsocketProvider, user: PresenceUser): Extensions {
+  return [
+    ...contentExtensions(doc),
+    CollaborationCaret.configure({ provider, user, render: renderCaret, selectionRender: renderSelection }),
+  ];
+}
+
+/** Schema + rendering for a Yjs document, without presence (used for read-only previews too). */
+export function contentExtensions(doc: Y.Doc): Extensions {
   return [
     StarterKit.configure({
       codeBlock: false, // replaced by CodeBlockLowlight
@@ -67,6 +75,5 @@ export function editorExtensions(doc: Y.Doc, provider: WebsocketProvider, user: 
     CharacterCount,
     LinkShortcut,
     Collaboration.configure({ document: doc }),
-    CollaborationCaret.configure({ provider, user, render: renderCaret, selectionRender: renderSelection }),
   ];
 }
