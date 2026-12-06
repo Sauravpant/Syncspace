@@ -13,7 +13,9 @@ import { createSlashCommand, type SlashMenuState } from '@/components/editor/sla
 import { SlashMenu } from '@/components/editor/slash-menu';
 import { VersionPanel } from '@/components/editor/version-panel';
 import { VersionPreview } from '@/components/editor/version-preview';
+import type { FetchSuggestion } from '@/components/editor/inline-suggestion';
 import { useComments } from '@/hooks/use-comments';
+import { api } from '@/lib/api';
 import { useIdle } from '@/hooks/use-idle';
 import type { YjsSession } from '@/hooks/use-yjs';
 import { anchorFromSelection, rangeFromAnchor } from '@/lib/comment-anchors';
@@ -79,10 +81,26 @@ export function CollaborativeEditor({
     [user.id, user.name, user.avatarUrl],
   );
 
+  // Stable per document so the editor isn't rebuilt; null for viewers and guests.
+  const suggest = useMemo<FetchSuggestion | undefined>(
+    () =>
+      readOnly || guest
+        ? undefined
+        : async (context, signal) =>
+            (
+              await api<{ suggestion: string }>('/api/ai/suggest', {
+                method: 'POST',
+                body: JSON.stringify({ slug, ...context }),
+                signal,
+              })
+            ).suggestion,
+    [slug, readOnly, guest],
+  );
+
   const editor = useEditor(
     {
       extensions: [
-        ...editorExtensions(session.doc, session.provider, presence),
+        ...editorExtensions(session.doc, session.provider, presence, suggest),
         slashCommand,
         commentHighlights,
       ],
@@ -95,7 +113,7 @@ export function CollaborativeEditor({
         },
       },
     },
-    [session.doc, presence],
+    [session.doc, presence, suggest],
   );
 
   useEffect(() => {

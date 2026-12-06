@@ -90,3 +90,25 @@ def test_prompts():
     )
     assert "hey" in chat[0]["content"]
     assert [m["role"] for m in chat] == ["system", "user", "user"]
+
+
+def test_clean_suggestion_prose():
+    from app.models import SuggestRequest
+    from app.services.ai_service import clean_suggestion
+
+    req = SuggestRequest(before="The quick brown fo", after="")
+    assert clean_suggestion("fox jumps over the dog.", req) == "x jumps over the dog."
+    req = SuggestRequest(before="We shipped it.", after="")
+    assert clean_suggestion("Next we test.\n", req) == " Next we test."
+    req = SuggestRequest(before="Hello ", after="")
+    assert clean_suggestion(" world", req) == "world"
+
+
+def test_clean_suggestion_code():
+    from app.models import SuggestRequest
+    from app.services.ai_service import clean_suggestion
+
+    req = SuggestRequest(before="def add(a, b):\n    ", language="python")
+    out = clean_suggestion("```python\nreturn a + b\n```", req)
+    assert out == "return a + b"
+    assert len(clean_suggestion("\n".join(["x"] * 9), req).split("\n")) == 4

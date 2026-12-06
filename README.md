@@ -67,6 +67,7 @@ A separate **Python intelligence service** provides AI writing assistance and do
 - **Streaming responses** — tokens appear as they are generated; accept, discard, or retry
 - **Resilient providers** — automatic failover from Gemini to Groq to OpenRouter on errors or timeouts
 - **Document insights** — named entities, readability scores, auto-generated table of contents, document similarity
+- **Inline autocomplete** — pause while typing and AI suggests the rest of the sentence (or the next lines in a code block) as ghost text; `Tab` accepts, `Esc` dismisses
 
 ### Platform
 - **GitHub sign-in** — OAuth 2.0 with JWT sessions in httpOnly cookies

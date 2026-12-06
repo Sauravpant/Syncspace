@@ -9,6 +9,8 @@ import { callIntelligence, intelligenceJson } from '@/services/intelligence-clie
 import { withRoom } from '@/ws/yjs-server';
 
 const AI_LIMIT_PER_MINUTE = 20;
+// Inline suggestions fire on every typing pause, so they get their own, larger budget.
+const SUGGEST_LIMIT_PER_MINUTE = 30;
 
 const AI_ACTIONS = [
   'summarize',
@@ -42,6 +44,14 @@ const chatBody = z.object({
     .default([]),
 });
 
+const suggestBody = z.object({
+  slug: z.string().min(1),
+  before: z.string().max(8_000),
+  after: z.string().max(2_000).default(''),
+  /** Code block language ('' when unset); omitted for prose. */
+  language: z.string().max(40).optional(),
+});
+
 const slugBody = z.object({ slug: z.string().min(1) });
 const similarityBody = z.object({ slug: z.string().min(1), otherSlug: z.string().min(1) });
 const pdfQuery = z.object({
@@ -49,17 +59,27 @@ const pdfQuery = z.object({
   pageSize: z.enum(['A4', 'Letter']).default('A4'),
 });
 
-/** Fixed one-minute window per user, counted in Redis. */
-const aiRateLimit: RequestHandler = async (req, res, next) => {
-  const key = `rl:ai:${req.user!.userId}`;
-  const [count] = (await redis.multi().incr(key).expire(key, 60, 'NX').exec()) as [number, unknown];
-  if (count > AI_LIMIT_PER_MINUTE) {
-    res.set('Retry-After', String(Math.max(await redis.ttl(key), 1)));
-    res.status(429).json({ success: false, error: 'Too many AI requests. Please wait a minute.' });
-    return;
-  }
-  next();
-};
+/** Fixed one-minute window per user and bucket, counted in Redis. */
+function rateLimit(bucket: string, perMinute: number): RequestHandler {
+  return async (req, res, next) => {
+    const key = `rl:${bucket}:${req.user!.userId}`;
+    const [count] = (await redis.multi().incr(key).expire(key, 60, 'NX').exec()) as [
+      number,
+      unknown,
+    ];
+    if (count > perMinute) {
+      res.set('Retry-After', String(Math.max(await redis.ttl(key), 1)));
+      res
+        .status(429)
+        .json({ success: false, error: 'Too many AI requests. Please wait a minute.' });
+      return;
+    }
+    next();
+  };
+}
+
+const aiRateLimit = rateLimit('ai', AI_LIMIT_PER_MINUTE);
+const suggestRateLimit = rateLimit('suggest', SUGGEST_LIMIT_PER_MINUTE);
 
 /** Relays the intelligence service's SSE stream; aborts it if the client goes away. */
 async function relaySse(res: Response, path: string, body: unknown) {
@@ -115,6 +135,16 @@ aiRouter.post('/ai/chat', requireAuth, aiRateLimit, async (req, res) => {
     document_context: documentContext,
     conversation_history: history,
   });
+});
+
+aiRouter.post('/ai/suggest', requireAuth, suggestRateLimit, async (req, res) => {
+  const { slug, ...body } = suggestBody.parse(req.body);
+  await getDocumentWithRole(slug, req.user!.userId, 'EDITOR');
+  const data = await intelligenceJson<{ suggestion: string; provider: string | null }>(
+    '/ai/suggest',
+    body,
+  );
+  res.json({ success: true, data });
 });
 
 aiRouter.post('/analysis/analyze', requireAuth, async (req, res) => {

@@ -208,3 +208,25 @@ dialog {
   background-color: transparent;
   border-bottom: 1px dashed rgb(203 213 225);
 }
+
+/* ---------- AI inline suggestion (ghost text) ---------- */
+
+.ghost-suggestion {
+  color: var(--color-slate-400);
+  pointer-events: none;
+  white-space: pre-wrap;
+}
+.tiptap pre .ghost-suggestion {
+  color: oklch(70.4% 0.04 256.788);
+}
+.ghost-suggestion-hint {
+  margin-left: 0.4em;
+  padding: 0 0.3em;
+  border: 1px solid var(--color-slate-300);
+  border-radius: 0.25rem;
+  font-family: inherit;
+  font-size: 0.7em;
+  font-style: normal;
+  vertical-align: 0.1em;
+  color: var(--color-slate-500);
+}

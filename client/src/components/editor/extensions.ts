@@ -1,4 +1,5 @@
 import { Extension, type Extensions } from '@tiptap/react';
+import { type FetchSuggestion, InlineSuggestion } from '@/components/editor/inline-suggestion';
 import { editLink } from '@/components/editor/link-actions';
 import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight';
 import Collaboration from '@tiptap/extension-collaboration';
@@ -53,14 +54,19 @@ function renderSelection(user: Record<string, unknown>) {
       };
 }
 
-/** Editor extensions bound to a live, shared Yjs document (Yjs also owns undo/redo). */
+/**
+ * Editor extensions bound to a live, shared Yjs document (Yjs also owns undo/redo).
+ * `suggest` enables AI inline suggestions (editors only).
+ */
 export function editorExtensions(
   doc: Y.Doc,
   provider: WebsocketProvider,
   user: PresenceUser,
+  suggest?: FetchSuggestion,
 ): Extensions {
   return [
     ...contentExtensions(doc),
+    ...(suggest ? [InlineSuggestion.configure({ fetch: suggest })] : []),
     CollaborationCaret.configure({
       provider,
       user,

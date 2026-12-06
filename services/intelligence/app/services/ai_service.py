@@ -1,14 +1,16 @@
 import asyncio
 import logging
+import re
 import time
 from collections.abc import AsyncGenerator, AsyncIterator, Callable
 from dataclasses import dataclass
+from functools import partial
 from typing import Any
 
-from openai import AsyncOpenAI
+from openai import AsyncOpenAI, omit
 
 from app.config import Settings
-from app.models import ChatRequest, CompleteRequest
+from app.models import ChatRequest, CompleteRequest, SuggestRequest
 
 logger = logging.getLogger(__name__)
 
@@ -79,13 +81,16 @@ def providers_from_settings(s: Settings) -> list[Provider]:
 StreamFn = Callable[[Provider, Messages], AsyncGenerator[str, None]]
 
 
-async def openai_stream(provider: Provider, messages: Messages) -> AsyncGenerator[str, None]:
+async def openai_stream(
+    provider: Provider, messages: Messages, max_tokens: int | None = None
+) -> AsyncGenerator[str, None]:
     client = AsyncOpenAI(base_url=provider.base_url, api_key=provider.api_key, max_retries=0)
     stream = await client.chat.completions.create(
         model=provider.model,
         messages=messages,  # type: ignore[arg-type]
         stream=True,
         timeout=60,
+        max_tokens=max_tokens or omit,
     )
     async for chunk in stream:  # type: ignore[union-attr]
         if chunk.choices and (delta := chunk.choices[0].delta.content):
@@ -157,3 +162,75 @@ async def stream_with_fallback(
         return
 
     yield {"error": "All AI providers are unavailable. Please try again later."}
+
+
+# ---------- Inline suggestions (ghost text while typing) ----------
+
+SUGGEST_PROSE_PROMPT = (
+    "You are an autocomplete engine inside a document editor. Continue the user's text "
+    "from the cursor with a short, natural completion: at most one sentence, under 25 words. "
+    "Output only the text to insert, without quotes, and nothing the user already wrote. "
+    "Begin with a space if the completion starts a new word. "
+    "If no useful completion exists, output nothing."
+)
+
+SUGGEST_CODE_PROMPT = (
+    "You are a code completion engine. Complete the {language} code at the cursor. "
+    "Output only the code to insert at the cursor: at most 4 lines, no markdown fences, "
+    "no explanation, and nothing that already exists before or after the cursor. "
+    "If no useful completion exists, output nothing."
+)
+
+SUGGEST_MAX_TOKENS = 400  # generous: reasoning models spend tokens before answering
+CURSOR = "<CURSOR>"
+
+
+def build_suggest_messages(req: SuggestRequest) -> Messages:
+    if req.language is None:
+        system = SUGGEST_PROSE_PROMPT
+    else:
+        system = SUGGEST_CODE_PROMPT.format(language=req.language or "source")
+    user = f"{req.before}{CURSOR}{req.after}"
+    return [
+        {"role": "system", "content": f"{system} The cursor is marked {CURSOR}."},
+        {"role": "user", "content": user},
+    ]
+
+
+_FENCE = re.compile(r"^```[\w+-]*\n?|\n?```$")
+
+
+def clean_suggestion(raw: str, req: SuggestRequest) -> str:
+    """Trims model output to something safe to show as ghost text."""
+    text = _FENCE.sub("", raw.strip("\n")).replace(CURSOR, "")
+    if req.language is not None:
+        return "\n".join(text.split("\n")[:4]).rstrip()
+
+    text = " ".join(text.split("\n")).rstrip()
+    if len(text) > 200:
+        text = text[:200].rsplit(" ", 1)[0]
+    # Models often repeat the word being typed; drop that echo.
+    words = req.before.split()
+    tail = words[-1] if words and not req.before[-1].isspace() else ""
+    if tail and text.lstrip().startswith(tail):
+        text = text.lstrip()[len(tail) :]
+    # After sentence punctuation, a new word needs a separating space.
+    if req.before[-1:] in {".", ",", ";", ":", "!", "?"} and text[:1].isalnum():
+        text = " " + text
+    # At the start of a new word the leading space is already there.
+    if req.before[-1:].isspace():
+        text = text.lstrip()
+    return text
+
+
+async def suggest(req: SuggestRequest, providers: list[Provider]) -> dict[str, Any]:
+    stream_fn = partial(openai_stream, max_tokens=SUGGEST_MAX_TOKENS)
+    async for event in stream_with_fallback(build_suggest_messages(req), providers, stream_fn):
+        if "done" in event:
+            return {
+                "suggestion": clean_suggestion(event["full_text"], req),
+                "provider": event["provider"],
+            }
+        if "error" in event:
+            return {"suggestion": "", "provider": None, "error": event["error"]}
+    return {"suggestion": "", "provider": None}
