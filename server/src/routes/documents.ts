@@ -1,0 +1,67 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { prisma } from '@/lib/prisma';
+import { requireAuth } from '@/middleware/auth';
+import {
+  getDocumentDetail,
+  getDocumentSummary,
+  getDocumentWithRole,
+  listDocuments,
+} from '@/services/document-service';
+
+const listQuery = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+  sort: z.enum(['updatedAt', 'createdAt', 'title']).default('updatedAt'),
+  order: z.enum(['asc', 'desc']).default('desc'),
+  search: z.string().trim().max(200).optional(),
+  filter: z.enum(['all', 'owned', 'shared']).default('all'),
+});
+
+const createBody = z.object({ title: z.string().trim().min(1).max(200).optional() });
+
+const updateBody = z
+  .object({
+    title: z.string().trim().min(1).max(200).optional(),
+    isPublic: z.boolean().optional(),
+  })
+  .refine((b) => b.title !== undefined || b.isPublic !== undefined, 'Nothing to update');
+
+export const documentsRouter = Router();
+
+documentsRouter.use(requireAuth);
+
+documentsRouter.post('/', async (req, res) => {
+  const { title } = createBody.parse(req.body ?? {});
+  const userId = req.user!.userId;
+  const doc = await prisma.document.create({ data: { ownerId: userId, ...(title && { title }) } });
+  res.status(201).json({ success: true, data: await getDocumentSummary(doc.id, userId) });
+});
+
+documentsRouter.get('/', async (req, res) => {
+  const params = listQuery.parse(req.query);
+  res.json({ success: true, data: await listDocuments(req.user!.userId, params) });
+});
+
+documentsRouter.get('/:slug', async (req, res) => {
+  res.json({ success: true, data: await getDocumentDetail(req.params.slug, req.user!.userId) });
+});
+
+documentsRouter.patch('/:slug', async (req, res) => {
+  const body = updateBody.parse(req.body);
+  const userId = req.user!.userId;
+  // Editors may rename; only the owner may change visibility.
+  const { document } = await getDocumentWithRole(
+    req.params.slug,
+    userId,
+    body.isPublic !== undefined ? 'OWNER' : 'EDITOR',
+  );
+  await prisma.document.update({ where: { id: document.id }, data: body });
+  res.json({ success: true, data: await getDocumentSummary(document.id, userId) });
+});
+
+documentsRouter.delete('/:slug', async (req, res) => {
+  const { document } = await getDocumentWithRole(req.params.slug, req.user!.userId, 'OWNER');
+  await prisma.document.delete({ where: { id: document.id } });
+  res.json({ success: true });
+});

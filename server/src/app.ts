@@ -1,8 +1,11 @@
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { type ErrorRequestHandler } from 'express';
+import { ZodError } from 'zod';
 import { CLIENT_URL } from '@/config';
+import { HttpError } from '@/lib/http-error';
 import { authRouter } from '@/routes/auth';
+import { documentsRouter } from '@/routes/documents';
 
 export const app = express();
 
@@ -15,12 +18,21 @@ app.get('/api/health', (_req, res) => {
 });
 
 app.use('/api/auth', authRouter);
+app.use('/api/documents', documentsRouter);
 
 app.use((_req, res) => {
   res.status(404).json({ success: false, error: 'Not found' });
 });
 
 const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
+  if (err instanceof HttpError) {
+    res.status(err.status).json({ success: false, error: err.message });
+    return;
+  }
+  if (err instanceof ZodError) {
+    res.status(400).json({ success: false, error: err.issues[0]?.message ?? 'Invalid request' });
+    return;
+  }
   console.error(err);
   res.status(500).json({ success: false, error: 'Internal server error' });
 };
