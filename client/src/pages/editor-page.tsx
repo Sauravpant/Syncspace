@@ -1,15 +1,10 @@
-import { EditorContent, useEditor } from '@tiptap/react';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { UserMenu } from '@/components/auth/user-menu';
+import { CollaborativeEditor } from '@/components/editor/collaborative-editor';
 import { DocumentTitle } from '@/components/editor/document-title';
-import { EditorFooter } from '@/components/editor/editor-footer';
-import { EditorToolbar } from '@/components/editor/editor-toolbar';
-import { baseExtensions } from '@/components/editor/extensions';
-import { LinkBubbleMenu } from '@/components/editor/link-bubble-menu';
-import { createSlashCommand, type SlashMenuState } from '@/components/editor/slash-command';
-import { SlashMenu } from '@/components/editor/slash-menu';
 import { EmptyState } from '@/components/ui/empty-state';
+import { useYjs } from '@/hooks/use-yjs';
 import { api } from '@/lib/api';
 import { toast } from '@/stores/toast-store';
 import type { DocumentSummary } from '@/types/document';
@@ -20,8 +15,7 @@ export function EditorPage() {
   const { slug = '' } = useParams();
   const [doc, setDoc] = useState<DocumentSummary | null>(null);
   const [load, setLoad] = useState<LoadState>({ status: 'loading' });
-  const [slashMenu, setSlashMenu] = useState<SlashMenuState>(null);
-  const [slashCommand] = useState(() => createSlashCommand(setSlashMenu));
+  const session = useYjs(slug);
 
   useEffect(() => {
     let cancelled = false;
@@ -41,22 +35,12 @@ export function EditorPage() {
     };
   }, [slug]);
 
-  const readOnly = doc?.role === 'VIEWER';
-
-  const editor = useEditor({
-    extensions: [...baseExtensions(), slashCommand],
-    editorProps: {
-      attributes: {
-        class:
-          'prose prose-slate max-w-none min-h-[60vh] px-4 py-8 focus:outline-none sm:px-0',
-        'aria-label': 'Document content',
-      },
-    },
-  });
-
   useEffect(() => {
-    editor?.setEditable(!readOnly);
-  }, [editor, readOnly]);
+    if (doc) document.title = `${doc.title} · SyncSpace`;
+    return () => {
+      document.title = 'SyncSpace';
+    };
+  }, [doc]);
 
   const saveTitle = async (title: string) => {
     try {
@@ -71,19 +55,13 @@ export function EditorPage() {
     }
   };
 
-  useEffect(() => {
-    if (doc) document.title = `${doc.title} · SyncSpace`;
-    return () => {
-      document.title = 'SyncSpace';
-    };
-  }, [doc]);
-
-  if (load.status === 'error') {
+  const error = load.status === 'error' ? load.message : session?.fatalError;
+  if (error) {
     return (
       <main className="mx-auto max-w-xl px-6 py-20">
         <EmptyState
           title="Document unavailable"
-          description={load.message}
+          description={error}
           action={
             <Link to="/" className="text-sm font-medium text-slate-900 underline">
               Back to documents
@@ -93,6 +71,8 @@ export function EditorPage() {
       </main>
     );
   }
+
+  const readOnly = doc?.role === 'VIEWER';
 
   return (
     <div className="flex h-screen flex-col bg-white">
@@ -117,25 +97,14 @@ export function EditorPage() {
         </div>
       </header>
 
-      {editor && !readOnly && <EditorToolbar editor={editor} />}
-
-      <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-3xl">
-          {load.status === 'loading' ? (
-            <div className="space-y-3 px-4 py-8 sm:px-0">
-              <div className="h-4 w-3/4 animate-pulse rounded bg-slate-100" />
-              <div className="h-4 w-full animate-pulse rounded bg-slate-100" />
-              <div className="h-4 w-5/6 animate-pulse rounded bg-slate-100" />
-            </div>
-          ) : (
-            <EditorContent editor={editor} />
-          )}
+      {doc && session ? (
+        <CollaborativeEditor session={session} readOnly={readOnly} />
+      ) : (
+        <div aria-busy="true" className="mx-auto w-full max-w-3xl space-y-3 px-4 py-8 sm:px-0">
+          <div className="h-4 w-3/4 animate-pulse rounded bg-slate-100" />
+          <div className="h-4 w-full animate-pulse rounded bg-slate-100" />
         </div>
-      </div>
-
-      {editor && <EditorFooter editor={editor} />}
-      {editor && <LinkBubbleMenu editor={editor} />}
-      <SlashMenu state={slashMenu} />
+      )}
     </div>
   );
 }
