@@ -8,6 +8,7 @@ import {
   getDocumentWithRole,
   listDocuments,
 } from '@/services/document-service';
+import { closeDeletedRoom } from '@/ws/yjs-server';
 
 const listQuery = z.object({
   page: z.coerce.number().int().min(1).default(1),
@@ -63,5 +64,6 @@ documentsRouter.patch('/:slug', async (req, res) => {
 documentsRouter.delete('/:slug', async (req, res) => {
   const { document } = await getDocumentWithRole(req.params.slug, req.user!.userId, 'OWNER');
   await prisma.document.delete({ where: { id: document.id } });
+  await closeDeletedRoom(document.slug);
   res.json({ success: true });
 });
