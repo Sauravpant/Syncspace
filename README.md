@@ -1,121 +1,343 @@
+<div align="center">
+
 # SyncSpace
 
-Real-time collaborative document workspace. CRDT-based sync, live cursors, inline comments, version history, and AI-powered writing assistance — think "Notion meets Google Docs", lightweight and dev-friendly.
+**A real-time collaborative document workspace with AI-powered writing assistance.**
 
-> **Status:** in active development. Features below describe the target scope.
+Write together, see each other's cursors live, discuss inline, roll back to any version, and get AI help without leaving the page.
+
+![Status](https://img.shields.io/badge/status-in%20development-orange)
+![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-20-339933?logo=node.js&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)
+
+</div>
+
+---
+
+## Table of Contents
+
+- [Overview](#overview)
+- [Features](#features)
+- [Architecture](#architecture)
+- [Tech Stack](#tech-stack)
+- [Getting Started](#getting-started)
+- [Configuration](#configuration)
+- [Project Structure](#project-structure)
+- [API Overview](#api-overview)
+- [Development](#development)
+- [Roadmap](#roadmap)
+- [Contributing](#contributing)
+
+---
+
+## Overview
+
+SyncSpace is a collaborative rich-text editor in the spirit of Notion and Google Docs, built to be lightweight, fast, and developer-friendly.
+
+Collaboration is powered by **CRDTs (Yjs)**. Every client holds a full copy of the document and edits merge automatically and deterministically. There is no central conflict-resolution logic, and offline edits reconcile on reconnect.
+
+A separate **Python intelligence service** provides AI writing assistance and document analysis. It uses a provider fallback chain (Gemini → Groq → OpenRouter), so a single provider outage never breaks the experience.
+
+> **Status:** SyncSpace is under active development. The features below describe the target scope; see the [Roadmap](#roadmap) for progress.
+
+---
 
 ## Features
 
-- **Real-time collaboration** — conflict-free editing via Yjs CRDTs over WebSocket, with offline edits that sync on reconnect
-- **Live presence** — see who is in a document, their cursors, and their selections
-- **Rich text editor** — Tiptap with headings, lists, tables, code blocks, links, and slash commands
-- **Version history** — automatic and manual snapshots, preview, and restore
-- **Inline comments** — threaded discussions anchored to text, with resolve/unresolve
-- **AI writing assistant** — summarize, rewrite, expand, shorten, fix, translate, or ask anything, streamed token by token
-- **Document insights** — entity extraction, readability scores, table of contents, similarity check
-- **Sharing** — collaborator roles and public read-only links
-- **Import/export** — Markdown import/export and styled PDF export
-- **GitHub sign-in** — OAuth 2.0 with JWT sessions
-- **Dark/light theme**, responsive layout
+### Collaboration
+- **Conflict-free real-time editing** — Yjs CRDT sync over WebSocket
+- **Live presence** — avatars of active users, named colored cursors, and highlighted selections
+- **Offline support** — keep editing while disconnected; changes merge on reconnect
+- **Inline comments** — threaded discussions anchored to text that move as the document changes
+- **Sharing and roles** — invite collaborators, manage permissions, or publish a read-only public link
+
+### Editing
+- **Rich text** — headings, lists, tables, code blocks, links, and more via Tiptap
+- **Slash commands** — type `/` to insert any block
+- **Version history** — automatic and manual snapshots with preview and one-click restore
+- **Import / export** — Markdown in and out, plus styled PDF export
+
+### AI Assistance
+- **Writing actions** — summarize, rewrite, expand, shorten, fix grammar, translate
+- **Ask anything** — free-form prompts about the document or selection
+- **Streaming responses** — tokens appear as they are generated; accept, discard, or retry
+- **Resilient providers** — automatic failover from Gemini to Groq to OpenRouter on errors or timeouts
+- **Document insights** — named entities, readability scores, auto-generated table of contents, document similarity
+
+### Platform
+- **GitHub sign-in** — OAuth 2.0 with JWT sessions in httpOnly cookies
+- **Rate limiting** — Redis token bucket on AI endpoints
+- **Dark and light themes** — follows system preference, remembers your choice
+- **Responsive** — usable on desktop and mobile
+
+---
 
 ## Architecture
 
-```
-Client (React + Tiptap + Yjs)
-        │  HTTP + WebSocket
-        ▼
-Node.js server (Express + ws + y-websocket)
-        │            │              │
-   PostgreSQL      Redis      HTTP (internal)
-   (Prisma)   (presence,           │
-              rate limit)          ▼
-                     Python intelligence service (FastAPI)
-                     AI fallback chain: Gemini → Groq → OpenRouter
-                     spaCy · textstat · scikit-learn · WeasyPrint
+```mermaid
+flowchart TD
+    subgraph Client["Client — React + Tiptap + Yjs"]
+        UI[UI / Zustand stores]
+        Editor[Tiptap editor]
+        YDoc[Yjs document]
+    end
+
+    subgraph Server["Node.js server — Express + ws"]
+        API[REST API]
+        WS[y-websocket sync]
+        Auth[GitHub OAuth + JWT]
+        Intel[Intelligence client]
+    end
+
+    subgraph Python["Python intelligence service — FastAPI"]
+        AI[AI fallback chain]
+        NLP[spaCy · textstat · scikit-learn]
+        PDF[WeasyPrint PDF]
+    end
+
+    PG[(PostgreSQL)]
+    RD[(Redis)]
+    LLM{{Gemini → Groq → OpenRouter}}
+
+    UI -- HTTP --> API
+    YDoc <-- WebSocket --> WS
+    API --> PG
+    WS --> PG
+    API --> RD
+    WS --> RD
+    Auth --> PG
+    API --> Intel
+    Intel -- internal HTTP / SSE --> Python
+    AI --> LLM
 ```
 
-The client talks only to the Node.js server. The Python service is internal and handles AI, NLP analysis, and PDF generation.
+**Design principles**
+
+- **The client talks only to Node.js.** The Python service is internal and never exposed publicly.
+- **The server is a relay, not an arbiter.** Yjs resolves conflicts on each client; the server broadcasts updates and persists state.
+- **Persistence is debounced.** Document state is saved to PostgreSQL 2 seconds after changes. A room is unloaded from memory 30 seconds after the last client leaves.
+- **Each language does what it does best.** Node.js handles real-time sync, auth, and CRUD. Python handles AI SDKs, NLP, and PDF rendering.
+
+---
 
 ## Tech Stack
 
 | Layer | Technology |
 |---|---|
-| Frontend | React 18, TypeScript, Vite, Tailwind CSS, Tiptap, Yjs, Zustand |
-| Backend | Node.js, Express, ws, y-websocket, Prisma |
-| Database | PostgreSQL, Redis |
-| Auth | GitHub OAuth 2.0 (passport-github2), JWT |
-| AI / NLP | Python 3.12, FastAPI, spaCy, textstat, scikit-learn, WeasyPrint |
-| AI providers | Gemini (primary), Groq and OpenRouter (fallbacks) |
-| DevOps | Docker Compose, GitHub Actions, ESLint, Prettier, Ruff |
+| **Frontend** | React 18, TypeScript, Vite, Tailwind CSS, Tiptap, Yjs, Zustand, React Router |
+| **Backend** | Node.js, Express, ws, y-websocket, Prisma |
+| **Data** | PostgreSQL (documents, users, versions), Redis (presence, pub/sub, rate limiting) |
+| **Auth** | GitHub OAuth 2.0 (passport-github2), JWT |
+| **Intelligence** | Python 3.12, FastAPI, spaCy, textstat, scikit-learn, WeasyPrint |
+| **AI Providers** | Gemini (primary), Groq and OpenRouter (fallbacks) |
+| **Tooling** | Docker Compose, GitHub Actions, ESLint, Prettier, Ruff |
 
-## Project Structure
-
-```
-syncspace/
-├── client/                  # React frontend
-├── server/                  # Node.js backend + Prisma schema
-├── services/intelligence/   # Python FastAPI service
-├── docker-compose.yml
-└── .github/workflows/       # CI
-```
+---
 
 ## Getting Started
 
 ### Prerequisites
 
-- Node.js 20+
-- Python 3.12+
-- Docker + Docker Compose
-- A GitHub OAuth App (Settings → Developer settings → OAuth Apps)
-  - Homepage URL: `http://localhost:5173`
-  - Callback URL: `http://localhost:3001/api/auth/github/callback`
-- API keys for Gemini, Groq, and OpenRouter (at least one)
+| Requirement | Version |
+|---|---|
+| Node.js | 20 or later |
+| Python | 3.12 or later |
+| Docker + Docker Compose | recent |
+| GitHub OAuth App | see below |
+| AI API key | Gemini, Groq, or OpenRouter (at least one) |
 
-### Environment
+**Create a GitHub OAuth App** under *Settings → Developer settings → OAuth Apps*:
 
-Copy each `.env.example` to `.env` and fill in the values:
+| Field | Value |
+|---|---|
+| Homepage URL | `http://localhost:5173` |
+| Authorization callback URL | `http://localhost:3001/api/auth/github/callback` |
 
-```env
-# server/.env
-DATABASE_URL=postgresql://postgres:postgres@localhost:5432/syncspace
-REDIS_URL=redis://localhost:6379
-GITHUB_CLIENT_ID=
-GITHUB_CLIENT_SECRET=
-GITHUB_CALLBACK_URL=http://localhost:3001/api/auth/github/callback
-JWT_SECRET=
-CORS_ORIGIN=http://localhost:5173
-
-# services/intelligence/.env
-GEMINI_API_KEY=
-GROQ_API_KEY=
-OPENROUTER_API_KEY=
-
-# client/.env
-VITE_API_URL=http://localhost:3001
-VITE_WS_URL=ws://localhost:3001
-```
-
-### Run locally
+### Installation
 
 ```bash
-docker-compose up -d postgres redis    # start databases
-cd server && npm install && npx prisma migrate dev && npm run dev   # API on :3001
-cd client && npm install && npm run dev                             # app on :5173
+# 1. Clone
+git clone https://github.com/Sauravpant/Syncspace.git
+cd Syncspace
+
+# 2. Configure environment (see Configuration below)
+cp server/.env.example server/.env
+cp client/.env.example client/.env
+cp services/intelligence/.env.example services/intelligence/.env
+
+# 3. Start PostgreSQL and Redis
+docker-compose up -d postgres redis
+
+# 4. Backend
+cd server
+npm install
+npx prisma migrate dev
+npm run dev            # http://localhost:3001
+
+# 5. Frontend (new terminal)
+cd client
+npm install
+npm run dev            # http://localhost:5173
 ```
 
-### Run the full stack in Docker
+### Run the full stack with Docker
 
 ```bash
 docker-compose up --build
 ```
 
-## Scripts
+---
+
+## Configuration
+
+Each service reads its own `.env` file. Never commit real secrets; only `.env.example` files belong in version control.
+
+### `server/.env`
+
+| Variable | Description | Example |
+|---|---|---|
+| `DATABASE_URL` | PostgreSQL connection string | `postgresql://postgres:postgres@localhost:5432/syncspace` |
+| `REDIS_URL` | Redis connection string | `redis://localhost:6379` |
+| `GITHUB_CLIENT_ID` | OAuth App client ID | — |
+| `GITHUB_CLIENT_SECRET` | OAuth App client secret | — |
+| `GITHUB_CALLBACK_URL` | OAuth callback URL | `http://localhost:3001/api/auth/github/callback` |
+| `JWT_SECRET` | Secret used to sign session tokens | long random string |
+| `CORS_ORIGIN` | Allowed client origin | `http://localhost:5173` |
+
+### `services/intelligence/.env`
+
+| Variable | Description |
+|---|---|
+| `GEMINI_API_KEY` | Primary AI provider |
+| `GROQ_API_KEY` | First fallback |
+| `OPENROUTER_API_KEY` | Second fallback |
+
+### `client/.env`
+
+| Variable | Description | Example |
+|---|---|---|
+| `VITE_API_URL` | Backend HTTP base URL | `http://localhost:3001` |
+| `VITE_WS_URL` | Backend WebSocket URL | `ws://localhost:3001` |
+
+Generate a strong `JWT_SECRET` with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+---
+
+## Project Structure
+
+```
+syncspace/
+├── client/                     # React frontend
+│   └── src/
+│       ├── components/         # editor, dashboard, auth, ai, comments, ui
+│       ├── hooks/              # useYjs, usePresence, useAI
+│       ├── lib/                # API client, CRDT helpers
+│       ├── providers/          # Auth, Theme, WebSocket
+│       ├── pages/              # route pages
+│       ├── stores/             # Zustand stores
+│       └── types/
+├── server/                     # Node.js backend
+│   ├── src/
+│   │   ├── routes/             # Express routes
+│   │   ├── middleware/         # auth, rate limiting, errors
+│   │   ├── services/           # business logic
+│   │   ├── ws/                 # Yjs WebSocket server
+│   │   └── lib/                # Prisma, Redis clients
+│   └── prisma/                 # schema + migrations
+├── services/
+│   └── intelligence/           # Python FastAPI service
+│       ├── app/
+│       │   ├── routes/         # ai, analysis, export
+│       │   ├── services/       # fallback chain, NLP, PDF
+│       │   │   └── providers/  # Gemini, Groq, OpenRouter
+│       │   └── models/         # Pydantic models
+│       └── tests/
+├── docker-compose.yml
+└── .github/workflows/          # CI
+```
+
+---
+
+## API Overview
+
+All responses share one shape:
+
+```json
+{ "success": true, "data": {}, "error": null }
+```
+
+| Area | Endpoints |
+|---|---|
+| **Auth** | `GET /api/auth/github` · `GET /api/auth/github/callback` · `GET /api/auth/me` · `POST /api/auth/logout` |
+| **Documents** | `POST /api/documents` · `GET /api/documents` · `GET` `PATCH` `DELETE /api/documents/:slug` |
+| **Collaborators** | `POST /api/documents/:slug/collaborators` · `PATCH` `DELETE /api/documents/:slug/collaborators/:userId` |
+| **Versions** | `GET` `POST /api/documents/:slug/versions` · `POST /api/documents/:slug/versions/:versionId/restore` |
+| **Comments** | `GET` `POST /api/documents/:slug/comments` · `PATCH` `DELETE /api/documents/:slug/comments/:commentId` |
+| **AI** | `POST /api/ai/complete` (Server-Sent Events stream) |
+| **Import / Export** | `GET /api/documents/:slug/export` · `POST /api/documents/:slug/import` |
+
+Real-time sync uses the Yjs WebSocket protocol at `VITE_WS_URL`, authenticated with a short-lived token from `/api/auth/ws-token`.
+
+---
+
+## Development
+
+### Common commands
 
 | Command | Description |
 |---|---|
-| `cd server && npm run dev` | Start backend in watch mode |
-| `cd client && npm run dev` | Start frontend dev server |
-| `cd server && npx prisma migrate dev` | Run database migrations |
+| `docker-compose up -d postgres redis` | Start databases |
+| `cd server && npm run dev` | Backend in watch mode (port 3001) |
+| `cd client && npm run dev` | Frontend dev server (port 5173) |
+| `cd server && npx prisma migrate dev` | Apply database migrations |
 | `cd server && npx prisma studio` | Browse the database |
 | `cd client && npm run build` | Production build of the client |
 | `cd server && npm run build` | Production build of the server |
+
+### Conventions
+
+- **TypeScript strict mode** everywhere
+- **Functional React components** with hooks
+- **Named exports** over default exports
+- **kebab-case** filenames (`document-list.tsx`, `ai-service.ts`)
+- **`@/` absolute imports** in client and server
+- **Conventional Commits** (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`)
+- **Linting:** ESLint + Prettier (TypeScript), Ruff (Python)
+
+---
+
+## Roadmap
+
+- [x] Repository setup
+- [ ] Project scaffolding (Vite, Express, Prisma, Docker Compose)
+- [ ] Database schema and migrations
+- [ ] GitHub OAuth authentication
+- [ ] Document CRUD and dashboard
+- [ ] Tiptap editor
+- [ ] Real-time CRDT sync
+- [ ] Live cursors and presence
+- [ ] Version history
+- [ ] Inline comments and threads
+- [ ] Python intelligence service
+- [ ] AI sidebar
+- [ ] Sharing and access control
+- [ ] Markdown import / export
+- [ ] Theming and polish
+- [ ] Production Docker and CI
+
+---
+
+## Contributing
+
+1. Fork the repository and create a feature branch.
+2. Follow the conventions above. Run lint, type checks, and tests before you commit.
+3. Use Conventional Commit messages.
+4. Open a pull request with a clear description of the change and why it is needed.
