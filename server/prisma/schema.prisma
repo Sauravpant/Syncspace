@@ -6,3 +6,96 @@ datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
+
+model User {
+  id        String   @id @default(cuid())
+  githubId  String   @unique
+  email     String?  @unique
+  name      String
+  avatarUrl String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  ownedDocuments   Document[]        @relation("DocumentOwner")
+  collaborations   Collaborator[]
+  comments         Comment[]
+  documentVersions DocumentVersion[]
+
+  @@map("users")
+}
+
+model Document {
+  id        String   @id @default(cuid())
+  title     String   @default("Untitled")
+  slug      String   @unique @default(cuid()) // shareable URL slug, separate from id
+  content   Bytes? // Yjs encoded state
+  preview   String? // plain-text preview (first 200 chars) for dashboard
+  isPublic  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  ownerId       String
+  owner         User              @relation("DocumentOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  collaborators Collaborator[]
+  versions      DocumentVersion[]
+  comments      Comment[]
+
+  @@index([ownerId])
+  @@index([updatedAt])
+  @@map("documents")
+}
+
+model Collaborator {
+  id        String           @id @default(cuid())
+  role      CollaboratorRole @default(EDITOR)
+  createdAt DateTime         @default(now())
+
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  documentId String
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, documentId])
+  @@map("collaborators")
+}
+
+enum CollaboratorRole {
+  VIEWER
+  EDITOR
+}
+
+model DocumentVersion {
+  id        String   @id @default(cuid())
+  content   Bytes // full Yjs state snapshot
+  title     String // document title at snapshot time
+  createdAt DateTime @default(now())
+
+  documentId  String
+  document    Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  createdById String
+  createdBy   User     @relation(fields: [createdById], references: [id])
+
+  @@index([documentId, createdAt])
+  @@map("document_versions")
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  content   String
+  selection Json? // Yjs RelativePosition anchors: { from, to }
+  resolved  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  parentId String?
+  parent   Comment?  @relation("CommentThread", fields: [parentId], references: [id], onDelete: Cascade)
+  replies  Comment[] @relation("CommentThread")
+
+  documentId String
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  authorId   String
+  author     User     @relation(fields: [authorId], references: [id])
+
+  @@index([documentId, createdAt])
+  @@map("comments")
+}
