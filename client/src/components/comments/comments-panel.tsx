@@ -106,7 +106,7 @@ function ComposeForm({
         <button
           type="submit"
           disabled={busy || !value.trim()}
-          className="rounded-md bg-slate-900 px-2.5 py-1 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-40"
+          className="rounded-md bg-slate-900 px-2.5 py-1 text-xs font-medium text-surface hover:bg-slate-800 disabled:opacity-40"
         >
           {submitLabel}
         </button>
@@ -181,7 +181,7 @@ export function CommentsPanel(props: CommentsPanelProps) {
   return (
     <aside
       aria-label="Comments"
-      className="flex w-full shrink-0 flex-col border-l border-slate-200 bg-white sm:w-80"
+      className="flex w-full shrink-0 flex-col border-l border-slate-200 bg-surface sm:w-80"
     >
       <div className="flex h-12 items-center justify-between border-b border-slate-200 px-4">
         <h2 className="text-sm font-semibold text-slate-900">Comments</h2>
@@ -207,7 +207,7 @@ export function CommentsPanel(props: CommentsPanelProps) {
             role="tab"
             aria-selected={filter === f}
             onClick={() => setFilter(f)}
-            className="rounded-md px-2.5 py-1 text-xs capitalize text-slate-600 hover:bg-slate-100 aria-selected:bg-slate-900 aria-selected:text-white"
+            className="rounded-md px-2.5 py-1 text-xs capitalize text-slate-600 hover:bg-slate-100 aria-selected:bg-slate-900 aria-selected:text-surface"
           >
             {f}
           </button>

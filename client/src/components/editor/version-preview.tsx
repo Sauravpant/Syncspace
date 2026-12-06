@@ -56,7 +56,7 @@ export function VersionPreview({
       editable: false,
       editorProps: {
         attributes: {
-          class: 'prose prose-slate max-w-none px-4 py-8 sm:px-0',
+          class: 'prose prose-slate dark:prose-invert max-w-none px-4 py-8 sm:px-0',
           'aria-label': 'Version content',
         },
       },
@@ -87,7 +87,7 @@ export function VersionPreview({
     <div className="flex min-h-0 flex-1 flex-col">
       <div
         role="status"
-        className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900"
+        className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-700"
       >
         <span className="flex-1">
           Viewing {VERSION_KIND_LABEL[version.kind].toLowerCase()} from {when} by{' '}
@@ -102,7 +102,7 @@ export function VersionPreview({
             type="button"
             onClick={() => setConfirming(true)}
             disabled={!loaded}
-            className="rounded-md bg-amber-900 px-3 py-1 font-medium text-white hover:bg-amber-800 disabled:opacity-50"
+            className="rounded-md bg-amber-600 px-3 py-1 font-medium text-white hover:brightness-110 disabled:opacity-50"
           >
             Restore this version
           </button>
@@ -138,7 +138,7 @@ export function VersionPreview({
             type="button"
             onClick={restore}
             disabled={restoring}
-            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60"
+            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-surface hover:bg-slate-800 disabled:opacity-60"
           >
             {restoring ? 'Restoring…' : 'Restore'}
           </button>

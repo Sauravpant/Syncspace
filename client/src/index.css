@@ -1,6 +1,68 @@
 @import 'tailwindcss';
 @plugin '@tailwindcss/typography';
 
+/* ---------- Theme ----------
+ * Components use the stock slate/accent palette plus `surface` (page and panel
+ * background). Dark mode re-points those palette variables, so every utility
+ * follows the theme without per-component dark: classes.
+ */
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@theme {
+  --color-surface: #ffffff;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --color-surface: oklch(17% 0.03 264);
+
+  /* Slate inverted: light tints become raised dark surfaces, dark text becomes light. */
+  --color-slate-50: oklch(21% 0.034 264);
+  --color-slate-100: oklch(26% 0.038 262);
+  --color-slate-200: oklch(32% 0.04 260);
+  --color-slate-300: oklch(42% 0.043 258);
+  --color-slate-400: oklch(60% 0.04 257);
+  --color-slate-500: oklch(70.4% 0.04 256.788);
+  --color-slate-600: oklch(78% 0.03 255);
+  --color-slate-700: oklch(86.9% 0.022 252.894);
+  --color-slate-800: oklch(92.9% 0.013 255.508);
+  --color-slate-900: oklch(96.8% 0.007 247.896);
+  --color-slate-950: oklch(98.4% 0.003 247.858);
+
+  /* Accent tints darken; text shades (700) lighten. 300+ (borders, code colors) stay. */
+  --color-red-50: color-mix(in oklab, var(--color-red-500) 12%, var(--color-surface));
+  --color-red-100: color-mix(in oklab, var(--color-red-500) 18%, var(--color-surface));
+  --color-red-200: color-mix(in oklab, var(--color-red-500) 28%, var(--color-surface));
+  --color-red-700: oklch(80.8% 0.114 19.571);
+  --color-amber-50: color-mix(in oklab, var(--color-amber-500) 12%, var(--color-surface));
+  --color-amber-100: color-mix(in oklab, var(--color-amber-500) 18%, var(--color-surface));
+  --color-amber-200: color-mix(in oklab, var(--color-amber-500) 28%, var(--color-surface));
+  --color-amber-700: oklch(87.9% 0.169 91.605);
+  --color-emerald-50: color-mix(in oklab, var(--color-emerald-500) 12%, var(--color-surface));
+  --color-emerald-100: color-mix(in oklab, var(--color-emerald-500) 18%, var(--color-surface));
+  --color-emerald-200: color-mix(in oklab, var(--color-emerald-500) 28%, var(--color-surface));
+  --color-emerald-700: oklch(84.5% 0.143 164.978);
+  --color-sky-50: color-mix(in oklab, var(--color-sky-500) 12%, var(--color-surface));
+  --color-sky-100: color-mix(in oklab, var(--color-sky-500) 18%, var(--color-surface));
+  --color-sky-200: color-mix(in oklab, var(--color-sky-500) 28%, var(--color-surface));
+  --color-sky-700: oklch(82.8% 0.111 230.318);
+  --color-violet-50: color-mix(in oklab, var(--color-violet-500) 12%, var(--color-surface));
+  --color-violet-100: color-mix(in oklab, var(--color-violet-500) 18%, var(--color-surface));
+  --color-violet-200: color-mix(in oklab, var(--color-violet-500) 28%, var(--color-surface));
+  --color-violet-700: oklch(81.1% 0.111 293.571);
+}
+
+html {
+  background: var(--color-surface);
+  color: var(--color-slate-900);
+}
+
+dialog {
+  background: var(--color-surface);
+  color: inherit;
+}
+
 /* ---------- Editor ---------- */
 
 .tiptap p.is-editor-empty:first-child::before {
@@ -69,8 +131,8 @@
 
 /* Syntax highlighting (lowlight / highlight.js classes) */
 .tiptap pre {
-  background: var(--color-slate-900);
-  color: var(--color-slate-100);
+  background: oklch(20.8% 0.042 265.755);
+  color: oklch(96.8% 0.007 247.896);
 }
 .tiptap pre code {
   background: none;

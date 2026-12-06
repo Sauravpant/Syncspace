@@ -37,7 +37,7 @@ export function DocumentCard({ document: doc, onRename, onDelete }: DocumentCard
   };
 
   return (
-    <article className="group relative flex h-44 flex-col rounded-xl border border-slate-200 bg-white p-4 transition hover:border-slate-300 hover:shadow-sm">
+    <article className="group relative flex h-44 flex-col rounded-xl border border-slate-200 bg-surface p-4 transition hover:border-slate-300 hover:shadow-sm">
       <Link
         to={`/d/${doc.slug}`}
         className="absolute inset-0 rounded-xl focus-visible:outline-2 focus-visible:outline-slate-900"
@@ -64,7 +64,7 @@ export function DocumentCard({ document: doc, onRename, onDelete }: DocumentCard
             {menuOpen && (
               <div
                 role="menu"
-                className="absolute right-0 mt-1 w-36 rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
+                className="absolute right-0 mt-1 w-36 rounded-lg border border-slate-200 bg-surface py-1 shadow-lg"
               >
                 {canRename && (
                   <button
@@ -113,7 +113,7 @@ export function DocumentCard({ document: doc, onRename, onDelete }: DocumentCard
 
 export function DocumentCardSkeleton() {
   return (
-    <div className="flex h-44 animate-pulse flex-col rounded-xl border border-slate-200 bg-white p-4">
+    <div className="flex h-44 animate-pulse flex-col rounded-xl border border-slate-200 bg-surface p-4">
       <div className="h-4 w-2/3 rounded bg-slate-200" />
       <div className="mt-4 h-3 w-full rounded bg-slate-100" />
       <div className="mt-2 h-3 w-4/5 rounded bg-slate-100" />

@@ -12,14 +12,14 @@ function Avatar({ user }: { user: PresenceUser }) {
         <img
           src={user.avatarUrl}
           alt={label}
-          className="h-8 w-8 rounded-full ring-2 ring-white"
+          className="h-8 w-8 rounded-full ring-2 ring-surface"
           style={{ boxShadow: `0 0 0 4px ${user.color}` }}
         />
       ) : (
         <span
           role="img"
           aria-label={label}
-          className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold text-white ring-2 ring-white"
+          className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold text-white ring-2 ring-surface"
           style={{ backgroundColor: user.color }}
         >
           {user.name.charAt(0).toUpperCase()}
@@ -51,7 +51,7 @@ export function ActiveUsers({ provider, selfId }: ActiveUsersProps) {
             .slice(MAX_VISIBLE)
             .map((u) => u.name)
             .join(', ')}
-          className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-200 text-xs font-medium text-slate-700 ring-2 ring-white"
+          className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-200 text-xs font-medium text-slate-700 ring-2 ring-surface"
         >
           +{extra}
         </li>

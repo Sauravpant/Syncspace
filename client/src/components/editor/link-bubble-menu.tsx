@@ -14,7 +14,7 @@ export function LinkBubbleMenu({ editor }: { editor: Editor }) {
       editor={editor}
       pluginKey="linkBubbleMenu"
       shouldShow={({ editor: e }) => e.isActive('link')}
-      className="flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-sm shadow-lg"
+      className="flex items-center gap-1 rounded-lg border border-slate-200 bg-surface px-2 py-1 text-sm shadow-lg"
     >
       <a
         href={href ?? '#'}

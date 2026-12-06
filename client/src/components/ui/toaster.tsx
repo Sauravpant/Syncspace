@@ -1,9 +1,9 @@
 import { useToastStore, type ToastVariant } from '@/stores/toast-store';
 
 const VARIANT_CLASS: Record<ToastVariant, string> = {
-  success: 'border-emerald-200 bg-emerald-50 text-emerald-900',
-  error: 'border-red-200 bg-red-50 text-red-900',
-  info: 'border-slate-200 bg-white text-slate-900',
+  success: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+  error: 'border-red-200 bg-red-50 text-red-700',
+  info: 'border-slate-200 bg-surface text-slate-900',
 };
 
 export function Toaster() {

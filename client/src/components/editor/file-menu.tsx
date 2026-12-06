@@ -32,7 +32,7 @@ export function FileMenu({ slug, title, canEdit }: FileMenuProps) {
       <summary className="cursor-pointer list-none rounded-md px-2.5 py-1.5 text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900">
         {busy ? `${busy}…` : 'File'}
       </summary>
-      <div className="absolute right-0 z-20 mt-1 w-52 rounded-lg border border-slate-200 bg-white p-1 shadow-lg">
+      <div className="absolute right-0 z-20 mt-1 w-52 rounded-lg border border-slate-200 bg-surface p-1 shadow-lg">
         <button
           type="button"
           disabled={!!busy}

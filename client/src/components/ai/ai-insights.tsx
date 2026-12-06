@@ -102,7 +102,7 @@ export function AiInsights({ slug }: { slug: string }) {
         type="button"
         onClick={() => void analyze()}
         disabled={analyzing}
-        className="w-full rounded-md bg-violet-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-violet-700 disabled:opacity-50"
+        className="w-full rounded-md bg-violet-600 px-3 py-1.5 text-sm font-medium text-white hover:brightness-110 disabled:opacity-50"
       >
         {analyzing ? 'Analyzing…' : analysis ? 'Re-analyze document' : 'Analyze document'}
       </button>
@@ -129,7 +129,7 @@ export function AiInsights({ slug }: { slug: string }) {
                 {r.stats.paragraph_count} paragraphs · {r.stats.avg_sentence_length} words/sentence
               </p>
               {r.suggestions.length > 0 && (
-                <ul className="list-disc space-y-1 pl-4 text-xs text-amber-800">
+                <ul className="list-disc space-y-1 pl-4 text-xs text-amber-700">
                   {r.suggestions.map((s) => (
                     <li key={s}>{s}</li>
                   ))}

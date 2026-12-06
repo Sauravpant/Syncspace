@@ -11,7 +11,7 @@ export function EditorFooter({ editor, children }: { editor: Editor; children?: 
   });
 
   return (
-    <footer className="flex items-center justify-between border-t border-slate-200 bg-white px-4 py-1.5 text-xs text-slate-500 sm:px-6">
+    <footer className="flex items-center justify-between border-t border-slate-200 bg-surface px-4 py-1.5 text-xs text-slate-500 sm:px-6">
       <span>
         {words.toLocaleString()} {words === 1 ? 'word' : 'words'} · {characters.toLocaleString()}{' '}
         {characters === 1 ? 'character' : 'characters'}

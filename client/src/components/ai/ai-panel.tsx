@@ -172,7 +172,7 @@ export function AiPanel({ editor, slug, canEdit, onClose }: AiPanelProps) {
   return (
     <aside
       aria-label="AI assistant"
-      className="flex w-full shrink-0 flex-col border-l border-slate-200 bg-white sm:w-80"
+      className="flex w-full shrink-0 flex-col border-l border-slate-200 bg-surface sm:w-80"
     >
       <div className="flex h-12 items-center justify-between border-b border-slate-200 px-4">
         <div role="tablist" className="flex gap-1">
@@ -285,7 +285,7 @@ export function AiPanel({ editor, slug, canEdit, onClose }: AiPanelProps) {
               type="submit"
               disabled={busy || !question.trim()}
               aria-label="Send"
-              className="rounded-md bg-violet-600 px-3 text-sm font-medium text-white hover:bg-violet-700 disabled:opacity-40"
+              className="rounded-md bg-violet-600 px-3 text-sm font-medium text-white hover:brightness-110 disabled:opacity-40"
             >
               →
             </button>
@@ -326,7 +326,7 @@ export function AiPanel({ editor, slug, canEdit, onClose }: AiPanelProps) {
                         type="button"
                         disabled={applying}
                         onClick={() => void accept()}
-                        className="rounded-md bg-violet-600 px-2.5 py-1 text-sm font-medium text-white hover:bg-violet-700 disabled:opacity-50"
+                        className="rounded-md bg-violet-600 px-2.5 py-1 text-sm font-medium text-white hover:brightness-110 disabled:opacity-50"
                       >
                         Accept
                       </button>

@@ -172,7 +172,7 @@ export function ShareModal({ open, slug, userId, onClose, onChanged, onLeft }: S
                 <button
                   type="submit"
                   disabled={busy || !identifier.trim()}
-                  className="rounded-md bg-slate-900 px-3 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-40"
+                  className="rounded-md bg-slate-900 px-3 text-sm font-medium text-surface hover:bg-slate-800 disabled:opacity-40"
                 >
                   Add
                 </button>

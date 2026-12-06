@@ -6,12 +6,19 @@ import { CollaborativeEditor, type EditorPanel } from '@/components/editor/colla
 import { DocumentTitle } from '@/components/editor/document-title';
 import { FileMenu } from '@/components/editor/file-menu';
 import { ShareModal } from '@/components/editor/share-modal';
-import { EmptyState } from '@/components/ui/empty-state';
+import { ErrorPage } from '@/components/ui/error-page';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { useYjs } from '@/hooks/use-yjs';
 import { api } from '@/lib/api';
 import { type User, useAuth } from '@/providers/auth-provider';
 import { toast } from '@/stores/toast-store';
 import type { DocumentSummary } from '@/types/document';
+
+const PANEL_LABELS = {
+  ai: { icon: '✨', short: 'AI', label: 'AI assistant' },
+  comments: { icon: '💬', short: 'Comments', label: 'Comments' },
+  history: { icon: '🕘', short: 'History', label: 'Version history' },
+} as const;
 
 type LoadState = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready' };
 
@@ -87,25 +94,24 @@ export function EditorPage() {
   // A private document asks visitors to sign in rather than saying it doesn't exist.
   if (error && guest) return <Navigate to="/login" replace state={{ from: location }} />;
   if (error) {
+    const forbidden = /access|permission/i.test(error);
     return (
-      <main className="mx-auto max-w-xl px-6 py-20">
-        <EmptyState
-          title="Document unavailable"
-          description={error}
-          action={
-            <Link to="/" className="text-sm font-medium text-slate-900 underline">
-              Back to documents
-            </Link>
-          }
-        />
-      </main>
+      <ErrorPage
+        code={forbidden ? '403' : '404'}
+        title={forbidden ? 'No access' : 'Document not found'}
+        description={
+          forbidden
+            ? `${error}. Ask the owner to share it with you.`
+            : 'It may have been deleted, or the link is wrong.'
+        }
+      />
     );
   }
 
   const readOnly = doc?.role === 'VIEWER';
 
   return (
-    <div className="flex h-screen flex-col bg-white">
+    <div className="flex h-screen flex-col bg-surface">
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-slate-200 px-2 sm:px-4">
         <Link
           to="/"
@@ -120,15 +126,22 @@ export function EditorPage() {
           <div className="h-5 w-48 animate-pulse rounded bg-slate-200" />
         )}
         {readOnly && (
-          <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">View only</span>
+          <span className="hidden shrink-0 rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600 sm:inline">
+            View only
+          </span>
         )}
-        <div className="ml-auto flex items-center gap-3">
-          {session && user && <ActiveUsers provider={session.provider} selfId={user.id} />}
+        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+          {session && user && (
+            <div className="hidden md:block">
+              <ActiveUsers provider={session.provider} selfId={user.id} />
+            </div>
+          )}
+          <ThemeToggle />
           {guest ? (
             <button
               type="button"
               onClick={login}
-              className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-800"
+              className="rounded-md bg-slate-900 px-3 py-1.5 text-sm font-medium text-surface hover:bg-slate-800"
             >
               Sign in
             </button>
@@ -148,9 +161,12 @@ export function EditorPage() {
                   type="button"
                   onClick={() => togglePanel(p)}
                   aria-pressed={panel === p}
-                  className="rounded-md px-2.5 py-1.5 text-sm capitalize text-slate-600 hover:bg-slate-100 hover:text-slate-900 aria-pressed:bg-slate-100 aria-pressed:text-slate-900"
+                  aria-label={PANEL_LABELS[p].label}
+                  title={PANEL_LABELS[p].label}
+                  className="rounded-md px-2 py-1.5 text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900 aria-pressed:bg-slate-100 aria-pressed:text-slate-900"
                 >
-                  {p === 'ai' ? '✨ AI' : p}
+                  <span aria-hidden="true">{PANEL_LABELS[p].icon}</span>
+                  <span className="ml-1 hidden lg:inline">{PANEL_LABELS[p].short}</span>
                 </button>
               ))}
               <UserMenu />

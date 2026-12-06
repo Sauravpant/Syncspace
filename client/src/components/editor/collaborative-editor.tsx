@@ -89,7 +89,8 @@ export function CollaborativeEditor({
       editable: !readOnly,
       editorProps: {
         attributes: {
-          class: 'prose prose-slate max-w-none min-h-[60vh] px-4 py-8 focus:outline-none sm:px-0',
+          class:
+            'prose prose-slate dark:prose-invert max-w-none min-h-[60vh] px-4 py-8 focus:outline-none sm:px-0',
           'aria-label': 'Document content',
         },
       },
@@ -220,7 +221,7 @@ export function CollaborativeEditor({
         shouldShow={({ editor: e, state }) =>
           !guest && !state.selection.empty && !e.isActive('link') && !e.isActive('codeBlock')
         }
-        className="rounded-lg border border-slate-200 bg-white p-1 shadow-lg"
+        className="rounded-lg border border-slate-200 bg-surface p-1 shadow-lg"
       >
         <button
           type="button"

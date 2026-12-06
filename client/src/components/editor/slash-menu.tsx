@@ -9,7 +9,7 @@ export function SlashMenu({ state }: { state: SlashMenuState }) {
       role="listbox"
       aria-label="Insert block"
       style={{ top: rect.bottom + 6, left: rect.left }}
-      className="fixed z-40 max-h-80 w-64 overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
+      className="fixed z-40 max-h-80 w-64 overflow-y-auto rounded-lg border border-slate-200 bg-surface py-1 shadow-lg"
     >
       {items.map((item, i) => (
         <button

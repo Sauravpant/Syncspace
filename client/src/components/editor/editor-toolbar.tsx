@@ -67,7 +67,7 @@ export function EditorToolbar({ editor }: { editor: Editor }) {
     <div
       role="toolbar"
       aria-label="Formatting"
-      className="flex items-center gap-0.5 overflow-x-auto border-b border-slate-200 bg-white px-2 py-1.5 sm:px-4"
+      className="flex items-center gap-0.5 overflow-x-auto border-b border-slate-200 bg-surface px-2 py-1.5 sm:px-4"
     >
       <ToolButton
         label="Undo"

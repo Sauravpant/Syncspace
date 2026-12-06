@@ -5,6 +5,7 @@ import { DashboardSidebar } from '@/components/dashboard/dashboard-sidebar';
 import { DocumentCard, DocumentCardSkeleton } from '@/components/dashboard/document-card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Modal } from '@/components/ui/modal';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { useDebounce } from '@/hooks/use-debounce';
 import { api } from '@/lib/api';
 import { importMarkdown, MARKDOWN_ACCEPT } from '@/lib/files';
@@ -171,7 +172,7 @@ export function DashboardPage() {
         type="button"
         onClick={createDocument}
         disabled={creating}
-        className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+        className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-surface hover:bg-slate-800 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
       >
         <span aria-hidden="true">+</span> {creating ? 'Creating…' : 'New document'}
       </button>
@@ -184,8 +185,9 @@ export function DashboardPage() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-slate-200 bg-white px-4 sm:px-6">
+      <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-slate-200 bg-surface px-4 sm:px-6">
         <span className="font-semibold tracking-tight">SyncSpace</span>
+        <ThemeToggle />
         <UserMenu />
       </header>
 
@@ -208,7 +210,7 @@ export function DashboardPage() {
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="Search by title…"
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
+                  className="w-full rounded-lg border border-slate-300 bg-surface px-3 py-2 text-sm placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
                 />
               </label>
               {newButton}
@@ -262,7 +264,7 @@ export function DashboardPage() {
                 type="button"
                 disabled={page <= 1}
                 onClick={() => updateParams({ page: page - 1 > 1 ? String(page - 1) : null })}
-                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 hover:bg-slate-50 disabled:opacity-40"
+                className="rounded-lg border border-slate-300 bg-surface px-3 py-1.5 hover:bg-slate-50 disabled:opacity-40"
               >
                 Previous
               </button>
@@ -273,7 +275,7 @@ export function DashboardPage() {
                 type="button"
                 disabled={page >= pagination.totalPages}
                 onClick={() => updateParams({ page: String(page + 1) })}
-                className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 hover:bg-slate-50 disabled:opacity-40"
+                className="rounded-lg border border-slate-300 bg-surface px-3 py-1.5 hover:bg-slate-50 disabled:opacity-40"
               >
                 Next
               </button>
@@ -306,7 +308,7 @@ export function DashboardPage() {
               </button>
               <button
                 type="submit"
-                className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+                className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-surface hover:bg-slate-800"
               >
                 Save
               </button>
@@ -331,7 +333,7 @@ export function DashboardPage() {
           <button
             type="button"
             onClick={confirmDelete}
-            className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
+            className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:brightness-110"
           >
             Delete
           </button>

@@ -69,7 +69,7 @@ export function VersionPanel({
   return (
     <aside
       aria-label="Version history"
-      className="flex w-full shrink-0 flex-col border-l border-slate-200 bg-white sm:w-80"
+      className="flex w-full shrink-0 flex-col border-l border-slate-200 bg-surface sm:w-80"
     >
       <div className="flex h-12 items-center justify-between border-b border-slate-200 px-4">
         <h2 className="text-sm font-semibold text-slate-900">Version history</h2>
