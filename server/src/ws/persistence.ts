@@ -1,3 +1,4 @@
+import type { VersionKind } from '@prisma/client';
 import * as Y from 'yjs';
 import { prisma } from '@/lib/prisma';
 
@@ -32,6 +33,30 @@ export async function loadDocState(documentId: string, doc: Y.Doc): Promise<void
   });
   if (row?.content) Y.applyUpdate(doc, new Uint8Array(row.content));
 }
+
+export async function createVersion(
+  documentId: string,
+  state: Uint8Array,
+  kind: VersionKind,
+  createdById: string,
+) {
+  const { title } = await prisma.document.findUniqueOrThrow({
+    where: { id: documentId },
+    select: { title: true },
+  });
+  return prisma.documentVersion.create({
+    data: { documentId, content: Buffer.from(state), title, kind, createdById },
+    select: VERSION_SELECT,
+  });
+}
+
+export const VERSION_SELECT = {
+  id: true,
+  kind: true,
+  title: true,
+  createdAt: true,
+  createdBy: { select: { id: true, name: true, avatarUrl: true } },
+} as const;
 
 export async function saveDocState(documentId: string, doc: Y.Doc): Promise<void> {
   await prisma.document.update({

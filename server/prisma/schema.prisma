@@ -59,16 +59,24 @@ model Collaborator {
   @@map("collaborators")
 }
 
+enum VersionKind {
+  AUTO // periodic snapshot while editing
+  MANUAL // user clicked "Save version"
+  RESTORE // safety snapshot taken before a restore
+  AI // snapshot taken before an AI edit is applied
+}
+
 enum CollaboratorRole {
   VIEWER
   EDITOR
 }
 
 model DocumentVersion {
-  id        String   @id @default(cuid())
+  id        String      @id @default(cuid())
+  kind      VersionKind @default(MANUAL)
   content   Bytes // full Yjs state snapshot
   title     String // document title at snapshot time
-  createdAt DateTime @default(now())
+  createdAt DateTime    @default(now())
 
   documentId  String
   document    Document @relation(fields: [documentId], references: [id], onDelete: Cascade)

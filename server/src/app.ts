@@ -6,6 +6,7 @@ import { CLIENT_URL } from '@/config';
 import { HttpError } from '@/lib/http-error';
 import { authRouter } from '@/routes/auth';
 import { documentsRouter } from '@/routes/documents';
+import { versionsRouter } from '@/routes/versions';
 
 export const app = express();
 
@@ -19,6 +20,7 @@ app.get('/api/health', (_req, res) => {
 
 app.use('/api/auth', authRouter);
 app.use('/api/documents', documentsRouter);
+app.use('/api/documents/:slug/versions', versionsRouter);
 
 app.use((_req, res) => {
   res.status(404).json({ success: false, error: 'Not found' });

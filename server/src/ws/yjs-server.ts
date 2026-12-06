@@ -9,7 +9,7 @@ import * as Y from 'yjs';
 import { HttpError } from '@/lib/http-error';
 import { consumeWsToken } from '@/services/auth-service';
 import { getDocumentWithRole } from '@/services/document-service';
-import { loadDocState, saveDocState } from '@/ws/persistence';
+import { createVersion, FRAGMENT, loadDocState, saveDocState } from '@/ws/persistence';
 
 // Message types of the y-websocket protocol.
 const MESSAGE_SYNC = 0;
@@ -19,13 +19,14 @@ const MESSAGE_QUERY_AWARENESS = 3;
 const SAVE_DEBOUNCE_MS = 2000;
 const UNLOAD_GRACE_MS = 30_000;
 const PING_INTERVAL_MS = 30_000;
+const AUTO_VERSION_INTERVAL_MS = 5 * 60 * 1000;
 
 /** Close codes the client acts on. */
 export const CLOSE_UNAUTHORIZED = 4001;
 export const CLOSE_FORBIDDEN = 4003;
 export const CLOSE_NOT_FOUND = 4004;
 
-type Conn = { readOnly: boolean; awarenessIds: Set<number>; alive: boolean };
+type Conn = { userId: string; readOnly: boolean; awarenessIds: Set<number>; alive: boolean };
 
 class Room {
   readonly doc = new Y.Doc();
@@ -34,6 +35,10 @@ class Room {
   private saveTimer: NodeJS.Timeout | null = null;
   private unloadTimer: NodeJS.Timeout | null = null;
   private dirty = false;
+  // Auto-versioning: snapshot every few minutes while someone is editing.
+  private lastVersionAt = Date.now();
+  private lastEditorId: string | null = null;
+  private editedSinceVersion = false;
 
   constructor(
     readonly slug: string,
@@ -46,6 +51,11 @@ class Room {
       encoding.writeVarUint(encoder, MESSAGE_SYNC);
       syncProtocol.writeUpdate(encoder, update);
       this.broadcast(encoding.toUint8Array(encoder), origin);
+      const editor = origin instanceof WebSocket ? this.conns.get(origin) : undefined;
+      if (editor) {
+        this.lastEditorId = editor.userId;
+        this.editedSinceVersion = true;
+      }
       this.scheduleSave();
     });
 
@@ -91,8 +101,45 @@ class Room {
     this.dirty = false;
     try {
       await saveDocState(this.documentId, this.doc);
+      await this.maybeAutoVersion();
     } catch (err) {
       console.error(`Failed to persist document ${this.slug}:`, err);
+    }
+  }
+
+  private async maybeAutoVersion() {
+    if (!this.editedSinceVersion || !this.lastEditorId) return;
+    if (Date.now() - this.lastVersionAt < AUTO_VERSION_INTERVAL_MS) return;
+    await createVersion(this.documentId, Y.encodeStateAsUpdate(this.doc), 'AUTO', this.lastEditorId);
+    this.markVersioned();
+  }
+
+  markVersioned() {
+    this.lastVersionAt = Date.now();
+    this.editedSinceVersion = false;
+  }
+
+  /** Replaces the document body with a snapshot, as a normal Yjs change every client receives. */
+  async replaceContent(state: Uint8Array) {
+    const source = new Y.Doc();
+    Y.applyUpdate(source, state);
+    const from = source.getXmlFragment(FRAGMENT);
+    const to = this.doc.getXmlFragment(FRAGMENT);
+    this.doc.transact(() => {
+      to.delete(0, to.length);
+      to.insert(
+        0,
+        from.toArray().map((node) => (node as Y.XmlElement | Y.XmlText).clone()),
+      );
+    });
+    source.destroy();
+    await this.save();
+  }
+
+  /** Starts the unload countdown for a room opened without clients (e.g. by a REST call). */
+  releaseIfIdle() {
+    if (this.conns.size === 0 && !this.unloadTimer) {
+      this.unloadTimer = setTimeout(() => void unloadRoom(this), UNLOAD_GRACE_MS);
     }
   }
 
@@ -103,10 +150,10 @@ class Room {
     this.dirty = false;
   }
 
-  join(ws: WebSocket, readOnly: boolean) {
+  join(ws: WebSocket, userId: string, readOnly: boolean) {
     if (this.unloadTimer) clearTimeout(this.unloadTimer);
     this.unloadTimer = null;
-    const conn: Conn = { readOnly, awarenessIds: new Set(), alive: true };
+    const conn: Conn = { userId, readOnly, awarenessIds: new Set(), alive: true };
     this.conns.set(ws, conn);
 
     ws.on('pong', () => (conn.alive = true));
@@ -227,6 +274,23 @@ export async function flushAllRooms(): Promise<void> {
   await Promise.all(all.map((r) => (r.status === 'fulfilled' ? r.value.save() : null)));
 }
 
+/**
+ * Runs `fn` against the live room, loading it from Postgres if nobody has the
+ * document open. Rooms opened this way unload after the usual grace period.
+ */
+export async function withRoom<T>(
+  slug: string,
+  documentId: string,
+  fn: (room: Room) => Promise<T>,
+): Promise<T> {
+  const room = await getRoom(slug, documentId);
+  try {
+    return await fn(room);
+  } finally {
+    room.releaseIfIdle();
+  }
+}
+
 /** Disconnects everyone from a deleted document without saving it. */
 export async function closeDeletedRoom(slug: string) {
   const room = await rooms.get(slug)?.catch(() => null);
@@ -258,7 +322,7 @@ export function attachYjsServer(server: Server): void {
 
       const { document, role } = await getDocumentWithRole(slug, user.userId);
       const room = await getRoom(slug, document.id);
-      wss.handleUpgrade(req, socket, head, (ws) => room.join(ws, role === 'VIEWER'));
+      wss.handleUpgrade(req, socket, head, (ws) => room.join(ws, user.userId, role === 'VIEWER'));
     } catch (err) {
       if (err instanceof HttpError) {
         const code = err.status === 403 ? CLOSE_FORBIDDEN : CLOSE_NOT_FOUND;
