@@ -127,16 +127,20 @@ class Room {
     this.editedSinceVersion = false;
   }
 
-  /** Replaces the document body with a snapshot, as a normal Yjs change every client receives. */
-  async replaceContent(state: Uint8Array) {
+  /**
+   * Puts the body of a snapshot into the document, as a normal Yjs change
+   * every client receives: `replace` swaps the whole body, `append` adds to
+   * the end.
+   */
+  async insertContent(state: Uint8Array, mode: 'replace' | 'append') {
     const source = new Y.Doc();
     Y.applyUpdate(source, state);
     const from = source.getXmlFragment(FRAGMENT);
     const to = this.doc.getXmlFragment(FRAGMENT);
     this.doc.transact(() => {
-      to.delete(0, to.length);
+      if (mode === 'replace') to.delete(0, to.length);
       to.insert(
-        0,
+        to.length,
         from.toArray().map((node) => (node as Y.XmlElement | Y.XmlText).clone()),
       );
     });

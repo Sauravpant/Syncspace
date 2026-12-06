@@ -282,7 +282,7 @@ All responses share one shape:
 | **Versions** | `GET` `POST /api/documents/:slug/versions` · `POST /api/documents/:slug/versions/:versionId/restore` |
 | **Comments** | `GET` `POST /api/documents/:slug/comments` · `PATCH` `DELETE /api/documents/:slug/comments/:commentId` |
 | **AI** | `POST /api/ai/complete` (Server-Sent Events stream) |
-| **Import / Export** | `GET /api/documents/:slug/export` · `POST /api/documents/:slug/import` |
+| **Import / Export** | `GET /api/documents/:slug/export?format=markdown` · `POST /api/documents/:slug/import` (raw `text/markdown` body, appended) · `GET /api/documents/:slug/export/pdf` |
 
 Real-time sync uses the Yjs WebSocket protocol at `VITE_WS_URL`, authenticated with a short-lived token from `/api/auth/ws-token`.
 
@@ -322,14 +322,14 @@ Real-time sync uses the Yjs WebSocket protocol at `VITE_WS_URL`, authenticated w
 - [ ] GitHub OAuth authentication
 - [ ] Document CRUD and dashboard
 - [ ] Tiptap editor
-- [ ] Real-time CRDT sync
-- [ ] Live cursors and presence
-- [ ] Version history
-- [ ] Inline comments and threads
-- [ ] Python intelligence service
-- [ ] AI sidebar
-- [ ] Sharing and access control
-- [ ] Markdown import / export
+- [x] Real-time CRDT sync
+- [x] Live cursors and presence
+- [x] Version history
+- [x] Inline comments and threads
+- [x] Python intelligence service
+- [x] AI sidebar
+- [x] Sharing and access control
+- [x] Markdown import / export
 - [ ] Theming and polish
 - [ ] Production Docker and CI
 

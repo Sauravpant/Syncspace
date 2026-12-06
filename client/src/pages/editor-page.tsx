@@ -4,10 +4,11 @@ import { UserMenu } from '@/components/auth/user-menu';
 import { ActiveUsers } from '@/components/editor/active-users';
 import { CollaborativeEditor, type EditorPanel } from '@/components/editor/collaborative-editor';
 import { DocumentTitle } from '@/components/editor/document-title';
+import { FileMenu } from '@/components/editor/file-menu';
 import { ShareModal } from '@/components/editor/share-modal';
 import { EmptyState } from '@/components/ui/empty-state';
 import { useYjs } from '@/hooks/use-yjs';
-import { api, API_URL } from '@/lib/api';
+import { api } from '@/lib/api';
 import { type User, useAuth } from '@/providers/auth-provider';
 import { toast } from '@/stores/toast-store';
 import type { DocumentSummary } from '@/types/document';
@@ -82,31 +83,6 @@ export function EditorPage() {
     }
   };
 
-  const [exporting, setExporting] = useState(false);
-  const exportPdf = async () => {
-    setExporting(true);
-    try {
-      const res = await fetch(`${API_URL}/api/documents/${slug}/export/pdf?toc=true`, {
-        credentials: 'include',
-      });
-      if (!res.ok) {
-        const body = (await res.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(body?.error ?? 'Could not export PDF');
-      }
-      const url = URL.createObjectURL(await res.blob());
-      const a = Object.assign(document.createElement('a'), {
-        href: url,
-        download: `${doc?.title || 'document'}.pdf`,
-      });
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not export PDF');
-    } finally {
-      setExporting(false);
-    }
-  };
-
   const error = load.status === 'error' ? load.message : session?.fatalError;
   // A private document asks visitors to sign in rather than saying it doesn't exist.
   if (error && guest) return <Navigate to="/login" replace state={{ from: location }} />;
@@ -165,14 +141,7 @@ export function EditorPage() {
               >
                 Share
               </button>
-              <button
-                type="button"
-                onClick={() => void exportPdf()}
-                disabled={exporting}
-                className="rounded-md px-2.5 py-1.5 text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50"
-              >
-                {exporting ? 'Exporting…' : 'Export PDF'}
-              </button>
+              {doc && <FileMenu slug={slug} title={doc.title} canEdit={!readOnly} />}
               {(['ai', 'comments', 'history'] as const).map((p) => (
                 <button
                   key={p}

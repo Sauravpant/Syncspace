@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Modal } from '@/components/ui/modal';
 import { useDebounce } from '@/hooks/use-debounce';
 import { api } from '@/lib/api';
+import { importMarkdown, MARKDOWN_ACCEPT } from '@/lib/files';
 import { toast } from '@/stores/toast-store';
 import type { DocumentFilter, DocumentList, DocumentSummary } from '@/types/document';
 
@@ -87,6 +88,29 @@ export function DashboardPage() {
     }
   };
 
+  const importInput = useRef<HTMLInputElement>(null);
+  const importFile = async (file: File) => {
+    setCreating(true);
+    try {
+      const title = file.name.replace(/\.(md|markdown)$/i, '').slice(0, 200) || 'Imported document';
+      const doc = await api<DocumentSummary>('/api/documents', {
+        method: 'POST',
+        body: JSON.stringify({ title }),
+      });
+      try {
+        await importMarkdown(doc.slug, file);
+      } catch (err) {
+        // Don't leave an empty document behind when the file is rejected.
+        await api(`/api/documents/${doc.slug}`, { method: 'DELETE' }).catch(() => undefined);
+        throw err;
+      }
+      navigate(`/d/${doc.slug}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not import the file');
+      setCreating(false);
+    }
+  };
+
   const submitRename = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!renaming) return;
@@ -123,14 +147,35 @@ export function DashboardPage() {
   };
 
   const newButton = (
-    <button
-      type="button"
-      onClick={createDocument}
-      disabled={creating}
-      className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
-    >
-      <span aria-hidden="true">+</span> {creating ? 'Creating…' : 'New document'}
-    </button>
+    <div className="flex items-center gap-2">
+      <button
+        type="button"
+        onClick={() => importInput.current?.click()}
+        disabled={creating}
+        className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+      >
+        Import .md
+      </button>
+      <input
+        ref={importInput}
+        type="file"
+        accept={MARKDOWN_ACCEPT}
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = '';
+          if (file) void importFile(file);
+        }}
+      />
+      <button
+        type="button"
+        onClick={createDocument}
+        disabled={creating}
+        className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+      >
+        <span aria-hidden="true">+</span> {creating ? 'Creating…' : 'New document'}
+      </button>
+    </div>
   );
 
   const docs = data?.documents ?? [];

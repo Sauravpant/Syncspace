@@ -41,6 +41,13 @@ const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     res.status(400).json({ success: false, error: err.issues[0]?.message ?? 'Invalid request' });
     return;
   }
+  // body-parser errors (malformed JSON, body too large) carry a 4xx status.
+  const status = (err as { status?: unknown }).status;
+  if (typeof status === 'number' && status >= 400 && status < 500) {
+    const message = status === 413 ? 'Request body is too large' : 'Invalid request body';
+    res.status(status).json({ success: false, error: message });
+    return;
+  }
   console.error(err);
   res.status(500).json({ success: false, error: 'Internal server error' });
 };

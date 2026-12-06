@@ -1,5 +1,7 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { z } from 'zod';
+import { HttpError } from '@/lib/http-error';
+import { docToMarkdown, markdownToUpdate } from '@/lib/markdown';
 import { prisma } from '@/lib/prisma';
 import { optionalAuth, requireAuth } from '@/middleware/auth';
 import {
@@ -8,7 +10,7 @@ import {
   getDocumentWithRole,
   listDocuments,
 } from '@/services/document-service';
-import { closeDeletedRoom, recheckAccess } from '@/ws/yjs-server';
+import { closeDeletedRoom, recheckAccess, withRoom } from '@/ws/yjs-server';
 
 const listQuery = z.object({
   page: z.coerce.number().int().min(1).default(1),
@@ -74,3 +76,32 @@ documentsRouter.delete('/:slug', async (req, res) => {
   await closeDeletedRoom(document.slug);
   res.json({ success: true });
 });
+
+documentsRouter.get('/:slug/export', async (req, res) => {
+  if ((req.query.format ?? 'markdown') !== 'markdown') {
+    throw new HttpError(400, 'Only markdown export is supported');
+  }
+  const { document } = await getDocumentWithRole(req.params.slug, req.user!.userId);
+  const md = await withRoom(document.slug, document.id, async (room) => docToMarkdown(room.doc));
+  const filename = document.title.replace(/[^\w\- ]+/g, '').trim() || 'document';
+  res.set({
+    'Content-Type': 'text/markdown; charset=utf-8',
+    'Content-Disposition': `attachment; filename="${filename}.md"`,
+  });
+  res.send(md);
+});
+
+// Body is the raw markdown file (Content-Type text/markdown), appended to the document.
+documentsRouter.post(
+  '/:slug/import',
+  express.text({ type: ['text/markdown', 'text/x-markdown', 'text/plain'], limit: '5mb' }),
+  async (req, res) => {
+    if (typeof req.body !== 'string' || !req.body.trim()) {
+      throw new HttpError(400, 'Send a non-empty markdown file as text/markdown');
+    }
+    const { document } = await getDocumentWithRole(req.params.slug, req.user!.userId, 'EDITOR');
+    const update = markdownToUpdate(req.body);
+    await withRoom(document.slug, document.id, (room) => room.insertContent(update, 'append'));
+    res.json({ success: true });
+  },
+);

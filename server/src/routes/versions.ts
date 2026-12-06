@@ -76,7 +76,7 @@ versionsRouter.post('/:versionId/restore', async (req, res) => {
       'RESTORE',
       userId,
     );
-    await room.replaceContent(new Uint8Array(version.content));
+    await room.insertContent(new Uint8Array(version.content), 'replace');
     room.markVersioned();
     return snapshot;
   });
