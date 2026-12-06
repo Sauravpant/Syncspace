@@ -322,38 +322,6 @@ Real-time sync uses the Yjs WebSocket protocol at `VITE_WS_URL`, authenticated w
 
 CI (GitHub Actions) runs lint, type checks and builds for client and server, Ruff, mypy and pytest for the intelligence service, then builds the production images.
 
-### Conventions
-
-- **TypeScript strict mode** everywhere
-- **Functional React components** with hooks
-- **Named exports** over default exports
-- **kebab-case** filenames (`document-list.tsx`, `ai-service.ts`)
-- **`@/` absolute imports** in client and server
-- **Conventional Commits** (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`)
-- **Linting:** ESLint (server), oxlint (client), Prettier, Ruff + mypy (Python)
-
----
-
-## Roadmap
-
-- [x] Repository setup
-- [x] Project scaffolding (Vite, Express, Prisma, Docker Compose)
-- [x] Database schema and migrations
-- [x] GitHub OAuth authentication
-- [x] Document CRUD and dashboard
-- [x] Tiptap editor
-- [x] Real-time CRDT sync
-- [x] Live cursors and presence
-- [x] Version history
-- [x] Inline comments and threads
-- [x] Python intelligence service
-- [x] AI sidebar
-- [x] Sharing and access control
-- [x] Markdown import / export
-- [x] Theming and polish
-- [x] Production Docker and CI
-
----
 
 ## Contributing
 
