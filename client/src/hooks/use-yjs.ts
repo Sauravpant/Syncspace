@@ -3,7 +3,10 @@ import { WebsocketProvider } from 'y-websocket';
 import * as Y from 'yjs';
 import { api } from '@/lib/api';
 
-const WS_URL = import.meta.env.VITE_WS_URL ?? 'ws://localhost:3001';
+// Empty in production builds: connect to the same host the page came from.
+const WS_URL =
+  import.meta.env.VITE_WS_URL ||
+  `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.host}`;
 
 // Close codes sent by the server (see server/src/ws/yjs-server.ts).
 const CLOSE_UNAUTHORIZED = 4001;

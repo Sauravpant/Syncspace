@@ -6,10 +6,10 @@
 
 Write together, see each other's cursors live, discuss inline, roll back to any version, and get AI help without leaving the page.
 
-![Status](https://img.shields.io/badge/status-in%20development-orange)
-![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
+[![CI](https://github.com/Sauravpant/Syncspace/actions/workflows/ci.yml/badge.svg)](https://github.com/Sauravpant/Syncspace/actions/workflows/ci.yml)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node.js-20-339933?logo=node.js&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-22-339933?logo=node.js&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
 ![Redis](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)
@@ -144,8 +144,8 @@ flowchart TD
 
 | Requirement | Version |
 |---|---|
-| Node.js | 20 or later |
-| Python | 3.12 or later |
+| Node.js | 22 or later |
+| Python + [uv](https://docs.astral.sh/uv/) | Python 3.12 (uv installs it) |
 | Docker + Docker Compose | recent |
 | GitHub OAuth App | see below |
 | AI API key | Gemini, Groq, or OpenRouter (at least one) |
@@ -170,7 +170,7 @@ cp client/.env.example client/.env
 cp services/intelligence/.env.example services/intelligence/.env
 
 # 3. Start PostgreSQL and Redis
-docker-compose up -d postgres redis
+docker compose up -d postgres redis
 
 # 4. Backend
 cd server
@@ -182,19 +182,32 @@ npm run dev            # http://localhost:3001
 cd client
 npm install
 npm run dev            # http://localhost:5173
+
+# 6. Intelligence service (AI, analysis, PDF) — either in Docker...
+docker compose up -d intelligence      # http://127.0.0.1:8000
+# ...or locally (PDF export needs Pango, so Docker is easier on Windows/macOS)
+cd services/intelligence
+uv sync
+uv run uvicorn app.main:app --reload --port 8000
 ```
 
-### Run the full stack with Docker
+### Run in production with Docker
+
+`docker-compose.prod.yml` runs the whole stack: PostgreSQL, Redis, the intelligence service, the API server and an nginx container that serves the client and proxies `/api` and `/yjs` to the server. Only nginx publishes a port.
 
 ```bash
-docker-compose up --build
+cp .env.example .env    # fill in PUBLIC_URL, secrets and API keys
+docker compose -f docker-compose.prod.yml up -d --build
+# open http://localhost:8080 (or your PUBLIC_URL)
 ```
+
+The server applies pending database migrations on start-up. Point your GitHub OAuth App's callback URL at `${PUBLIC_URL}/api/auth/github/callback`; it differs from the development callback, so use a separate OAuth App for each.
 
 ---
 
 ## Configuration
 
-Each service reads its own `.env` file. Never commit real secrets; only `.env.example` files belong in version control.
+In development each service reads its own `.env` file; the production compose file reads a single root `.env` (see `.env.example`). Never commit real secrets; only `.env.example` files belong in version control.
 
 ### `server/.env`
 
@@ -207,6 +220,7 @@ Each service reads its own `.env` file. Never commit real secrets; only `.env.ex
 | `GITHUB_CALLBACK_URL` | OAuth callback URL | `http://localhost:3001/api/auth/github/callback` |
 | `JWT_SECRET` | Secret used to sign session tokens | long random string |
 | `CORS_ORIGIN` | Allowed client origin | `http://localhost:5173` |
+| `INTELLIGENCE_SERVICE_URL` | Python service base URL | `http://localhost:8000` |
 
 ### `services/intelligence/.env`
 
@@ -215,6 +229,7 @@ Each service reads its own `.env` file. Never commit real secrets; only `.env.ex
 | `GEMINI_API_KEY` | Primary AI provider |
 | `GROQ_API_KEY` | First fallback |
 | `OPENROUTER_API_KEY` | Second fallback |
+| `GEMINI_MODEL`, `GROQ_MODEL`, `OPENROUTER_MODEL` | Optional model overrides |
 
 ### `client/.env`
 
@@ -294,13 +309,18 @@ Real-time sync uses the Yjs WebSocket protocol at `VITE_WS_URL`, authenticated w
 
 | Command | Description |
 |---|---|
-| `docker-compose up -d postgres redis` | Start databases |
+| `docker compose up -d postgres redis` | Start databases |
 | `cd server && npm run dev` | Backend in watch mode (port 3001) |
 | `cd client && npm run dev` | Frontend dev server (port 5173) |
 | `cd server && npx prisma migrate dev` | Apply database migrations |
 | `cd server && npx prisma studio` | Browse the database |
 | `cd client && npm run build` | Production build of the client |
 | `cd server && npm run build` | Production build of the server |
+| `cd server && npx prisma db seed` | Load sample users and documents |
+| `cd services/intelligence && uv run pytest` | Python tests |
+| `docker compose -f docker-compose.prod.yml up -d --build` | Full production stack on port 8080 |
+
+CI (GitHub Actions) runs lint, type checks and builds for client and server, Ruff, mypy and pytest for the intelligence service, then builds the production images.
 
 ### Conventions
 
@@ -310,18 +330,18 @@ Real-time sync uses the Yjs WebSocket protocol at `VITE_WS_URL`, authenticated w
 - **kebab-case** filenames (`document-list.tsx`, `ai-service.ts`)
 - **`@/` absolute imports** in client and server
 - **Conventional Commits** (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`)
-- **Linting:** ESLint + Prettier (TypeScript), Ruff (Python)
+- **Linting:** ESLint (server), oxlint (client), Prettier, Ruff + mypy (Python)
 
 ---
 
 ## Roadmap
 
 - [x] Repository setup
-- [ ] Project scaffolding (Vite, Express, Prisma, Docker Compose)
-- [ ] Database schema and migrations
-- [ ] GitHub OAuth authentication
-- [ ] Document CRUD and dashboard
-- [ ] Tiptap editor
+- [x] Project scaffolding (Vite, Express, Prisma, Docker Compose)
+- [x] Database schema and migrations
+- [x] GitHub OAuth authentication
+- [x] Document CRUD and dashboard
+- [x] Tiptap editor
 - [x] Real-time CRDT sync
 - [x] Live cursors and presence
 - [x] Version history
@@ -331,7 +351,7 @@ Real-time sync uses the Yjs WebSocket protocol at `VITE_WS_URL`, authenticated w
 - [x] Sharing and access control
 - [x] Markdown import / export
 - [x] Theming and polish
-- [ ] Production Docker and CI
+- [x] Production Docker and CI
 
 ---
 
