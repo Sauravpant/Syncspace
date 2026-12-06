@@ -1,12 +1,21 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { HomePage } from '@/pages/home-page';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AuthGuard } from '@/components/auth/auth-guard';
+import { DashboardPage } from '@/pages/dashboard-page';
+import { LoginPage } from '@/pages/login-page';
+import { AuthProvider } from '@/providers/auth-provider';
 
 export function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-      </Routes>
+      <AuthProvider>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route element={<AuthGuard />}>
+            <Route path="/" element={<DashboardPage />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </AuthProvider>
     </BrowserRouter>
   );
 }
