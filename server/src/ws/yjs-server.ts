@@ -291,6 +291,15 @@ export async function withRoom<T>(
   }
 }
 
+/**
+ * Tells open clients to refetch comments by bumping a counter in the shared
+ * doc. No-op when nobody has the document open.
+ */
+export async function notifyCommentsChanged(slug: string) {
+  const room = await rooms.get(slug)?.catch(() => null);
+  room?.doc.getMap('meta').set('commentsRev', Date.now());
+}
+
 /** Disconnects everyone from a deleted document without saving it. */
 export async function closeDeletedRoom(slug: string) {
   const room = await rooms.get(slug)?.catch(() => null);
