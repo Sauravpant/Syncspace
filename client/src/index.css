@@ -1,1 +1,108 @@
 @import 'tailwindcss';
+@plugin '@tailwindcss/typography';
+
+/* ---------- Editor ---------- */
+
+.tiptap p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: var(--color-slate-400);
+}
+
+.tiptap ul[data-type='taskList'] {
+  list-style: none;
+  padding-left: 0;
+}
+.tiptap ul[data-type='taskList'] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.tiptap ul[data-type='taskList'] li > label {
+  margin-top: 0.3em;
+  user-select: none;
+}
+.tiptap ul[data-type='taskList'] li > div {
+  flex: 1;
+}
+.tiptap ul[data-type='taskList'] li[data-checked='true'] > div {
+  color: var(--color-slate-400);
+  text-decoration: line-through;
+}
+
+.tiptap table {
+  table-layout: fixed;
+  border-collapse: collapse;
+  width: 100%;
+}
+.tiptap td,
+.tiptap th {
+  border: 1px solid var(--color-slate-300);
+  padding: 0.4rem 0.6rem;
+  vertical-align: top;
+  position: relative;
+}
+.tiptap th {
+  background: var(--color-slate-50);
+}
+.tiptap .selectedCell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(14 165 233 / 0.12);
+  pointer-events: none;
+}
+
+.tiptap img {
+  max-width: 100%;
+  border-radius: 0.5rem;
+}
+.tiptap img.ProseMirror-selectednode {
+  outline: 2px solid var(--color-sky-500);
+}
+
+.tiptap a {
+  cursor: pointer;
+}
+
+/* Syntax highlighting (lowlight / highlight.js classes) */
+.tiptap pre {
+  background: var(--color-slate-900);
+  color: var(--color-slate-100);
+}
+.tiptap pre code {
+  background: none;
+  color: inherit;
+}
+.hljs-comment,
+.hljs-quote {
+  color: var(--color-slate-400);
+  font-style: italic;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-built_in {
+  color: var(--color-violet-300);
+}
+.hljs-string,
+.hljs-attr,
+.hljs-template-tag {
+  color: var(--color-emerald-300);
+}
+.hljs-number,
+.hljs-literal,
+.hljs-type {
+  color: var(--color-amber-300);
+}
+.hljs-title,
+.hljs-function,
+.hljs-section {
+  color: var(--color-sky-300);
+}
+.hljs-variable,
+.hljs-name,
+.hljs-tag {
+  color: var(--color-rose-300);
+}
