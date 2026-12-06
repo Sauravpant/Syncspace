@@ -8,6 +8,9 @@ import { getDocumentWithRole } from '@/services/document-service';
 import { createVersion, VERSION_SELECT } from '@/ws/persistence';
 import { withRoom } from '@/ws/yjs-server';
 
+// AI kind marks the snapshot taken before an AI edit is applied.
+const createBody = z.object({ kind: z.enum(['MANUAL', 'AI']).default('MANUAL') });
+
 const listQuery = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(20),
@@ -43,9 +46,10 @@ versionsRouter.get('/', async (req, res) => {
 
 versionsRouter.post('/', async (req, res) => {
   const userId = req.user!.userId;
+  const { kind } = createBody.parse(req.body ?? {});
   const { document } = await getDocumentWithRole(slugOf(req.params), userId, 'EDITOR');
   const version = await withRoom(document.slug, document.id, async (room) => {
-    const v = await createVersion(document.id, Y.encodeStateAsUpdate(room.doc), 'MANUAL', userId);
+    const v = await createVersion(document.id, Y.encodeStateAsUpdate(room.doc), kind, userId);
     room.markVersioned();
     return v;
   });

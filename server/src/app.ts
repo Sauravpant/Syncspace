@@ -4,6 +4,7 @@ import express, { type ErrorRequestHandler } from 'express';
 import { ZodError } from 'zod';
 import { CLIENT_URL } from '@/config';
 import { HttpError } from '@/lib/http-error';
+import { aiRouter } from '@/routes/ai';
 import { authRouter } from '@/routes/auth';
 import { commentsRouter } from '@/routes/comments';
 import { documentsRouter } from '@/routes/documents';
@@ -23,6 +24,7 @@ app.use('/api/auth', authRouter);
 app.use('/api/documents', documentsRouter);
 app.use('/api/documents/:slug/versions', versionsRouter);
 app.use('/api/documents/:slug/comments', commentsRouter);
+app.use('/api', aiRouter);
 
 app.use((_req, res) => {
   res.status(404).json({ success: false, error: 'Not found' });

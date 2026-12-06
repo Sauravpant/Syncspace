@@ -16,3 +16,5 @@ export const GITHUB_CLIENT_ID = required('GITHUB_CLIENT_ID');
 export const GITHUB_CLIENT_SECRET = required('GITHUB_CLIENT_SECRET');
 export const GITHUB_CALLBACK_URL =
   process.env.GITHUB_CALLBACK_URL ?? `http://localhost:${PORT}/api/auth/github/callback`;
+export const INTELLIGENCE_SERVICE_URL =
+  process.env.INTELLIGENCE_SERVICE_URL ?? 'http://localhost:8000';
