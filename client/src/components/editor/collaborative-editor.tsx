@@ -1,5 +1,5 @@
 import { EditorContent, useEditor } from '@tiptap/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ConnectionStatus } from '@/components/editor/connection-status';
 import { EditorFooter } from '@/components/editor/editor-footer';
 import { EditorToolbar } from '@/components/editor/editor-toolbar';
@@ -7,17 +7,35 @@ import { editorExtensions } from '@/components/editor/extensions';
 import { LinkBubbleMenu } from '@/components/editor/link-bubble-menu';
 import { createSlashCommand, type SlashMenuState } from '@/components/editor/slash-command';
 import { SlashMenu } from '@/components/editor/slash-menu';
+import { useIdle } from '@/hooks/use-idle';
 import type { YjsSession } from '@/hooks/use-yjs';
+import { userColor } from '@/lib/user-color';
+import type { User } from '@/providers/auth-provider';
+import type { PresenceUser } from '@/types/presence';
 
-type CollaborativeEditorProps = { session: YjsSession; readOnly: boolean };
+type CollaborativeEditorProps = { session: YjsSession; readOnly: boolean; user: User };
 
-export function CollaborativeEditor({ session, readOnly }: CollaborativeEditorProps) {
+const IDLE_AFTER_MS = 5 * 60 * 1000;
+
+export function CollaborativeEditor({ session, readOnly, user }: CollaborativeEditorProps) {
   const [slashMenu, setSlashMenu] = useState<SlashMenuState>(null);
   const [slashCommand] = useState(() => createSlashCommand(setSlashMenu));
+  const idle = useIdle(IDLE_AFTER_MS);
+
+  const presence = useMemo<PresenceUser>(
+    () => ({
+      id: user.id,
+      name: user.name,
+      avatarUrl: user.avatarUrl,
+      color: userColor(user.id),
+      idle: false,
+    }),
+    [user.id, user.name, user.avatarUrl],
+  );
 
   const editor = useEditor(
     {
-      extensions: [...editorExtensions(session.doc), slashCommand],
+      extensions: [...editorExtensions(session.doc, session.provider, presence), slashCommand],
       editable: !readOnly,
       editorProps: {
         attributes: {
@@ -26,12 +44,16 @@ export function CollaborativeEditor({ session, readOnly }: CollaborativeEditorPr
         },
       },
     },
-    [session.doc],
+    [session.doc, presence],
   );
 
   useEffect(() => {
     editor?.setEditable(!readOnly);
   }, [editor, readOnly]);
+
+  useEffect(() => {
+    editor?.commands.updateUser({ ...presence, idle });
+  }, [editor, presence, idle]);
 
   if (!editor) return null;
 

@@ -2,6 +2,7 @@ import { Extension, type Extensions } from '@tiptap/react';
 import { editLink } from '@/components/editor/link-actions';
 import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight';
 import Collaboration from '@tiptap/extension-collaboration';
+import CollaborationCaret from '@tiptap/extension-collaboration-caret';
 import Image from '@tiptap/extension-image';
 import { TaskItem, TaskList } from '@tiptap/extension-list';
 import { TableKit } from '@tiptap/extension-table';
@@ -9,7 +10,9 @@ import TextAlign from '@tiptap/extension-text-align';
 import { CharacterCount, Placeholder } from '@tiptap/extensions';
 import StarterKit from '@tiptap/starter-kit';
 import { common, createLowlight } from 'lowlight';
+import type { WebsocketProvider } from 'y-websocket';
 import type * as Y from 'yjs';
+import type { PresenceUser } from '@/types/presence';
 
 const lowlight = createLowlight(common);
 
@@ -25,8 +28,29 @@ const LinkShortcut = Extension.create({
   },
 });
 
+/** Remote caret: colored line + name label; hidden while that user is idle. */
+function renderCaret(user: Record<string, unknown>): HTMLElement {
+  const u = user as Partial<PresenceUser>;
+  const caret = document.createElement('span');
+  caret.className = `collab-caret${u.idle ? ' is-idle' : ''}`;
+  caret.style.borderColor = u.color ?? '#64748b';
+  const label = document.createElement('span');
+  label.className = 'collab-caret-label';
+  label.style.backgroundColor = u.color ?? '#64748b';
+  label.textContent = u.name ?? 'Anonymous';
+  caret.append(label);
+  return caret;
+}
+
+function renderSelection(user: Record<string, unknown>) {
+  const u = user as Partial<PresenceUser>;
+  return u.idle
+    ? {}
+    : { nodeName: 'span', class: 'collab-selection', style: `background-color: ${u.color ?? '#64748b'}33` };
+}
+
 /** Editor extensions bound to a Yjs document (Yjs also owns undo/redo). */
-export function editorExtensions(doc: Y.Doc): Extensions {
+export function editorExtensions(doc: Y.Doc, provider: WebsocketProvider, user: PresenceUser): Extensions {
   return [
     StarterKit.configure({
       codeBlock: false, // replaced by CodeBlockLowlight
@@ -43,5 +67,6 @@ export function editorExtensions(doc: Y.Doc): Extensions {
     CharacterCount,
     LinkShortcut,
     Collaboration.configure({ document: doc }),
+    CollaborationCaret.configure({ provider, user, render: renderCaret, selectionRender: renderSelection }),
   ];
 }

@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { UserMenu } from '@/components/auth/user-menu';
+import { ActiveUsers } from '@/components/editor/active-users';
 import { CollaborativeEditor } from '@/components/editor/collaborative-editor';
 import { DocumentTitle } from '@/components/editor/document-title';
 import { EmptyState } from '@/components/ui/empty-state';
 import { useYjs } from '@/hooks/use-yjs';
 import { api } from '@/lib/api';
+import { useAuth } from '@/providers/auth-provider';
 import { toast } from '@/stores/toast-store';
 import type { DocumentSummary } from '@/types/document';
 
@@ -16,6 +18,7 @@ export function EditorPage() {
   const [doc, setDoc] = useState<DocumentSummary | null>(null);
   const [load, setLoad] = useState<LoadState>({ status: 'loading' });
   const session = useYjs(slug);
+  const { user } = useAuth();
 
   useEffect(() => {
     let cancelled = false;
@@ -92,13 +95,14 @@ export function EditorPage() {
         {readOnly && (
           <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">View only</span>
         )}
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-3">
+          {session && user && <ActiveUsers provider={session.provider} selfId={user.id} />}
           <UserMenu />
         </div>
       </header>
 
-      {doc && session ? (
-        <CollaborativeEditor session={session} readOnly={readOnly} />
+      {doc && session && user ? (
+        <CollaborativeEditor session={session} readOnly={readOnly} user={user} />
       ) : (
         <div aria-busy="true" className="mx-auto w-full max-w-3xl space-y-3 px-4 py-8 sm:px-0">
           <div className="h-4 w-3/4 animate-pulse rounded bg-slate-100" />
