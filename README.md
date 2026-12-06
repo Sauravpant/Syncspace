@@ -330,7 +330,7 @@ Real-time sync uses the Yjs WebSocket protocol at `VITE_WS_URL`, authenticated w
 - [x] AI sidebar
 - [x] Sharing and access control
 - [x] Markdown import / export
-- [ ] Theming and polish
+- [x] Theming and polish
 - [ ] Production Docker and CI
 
 ---
