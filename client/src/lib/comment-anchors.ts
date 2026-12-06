@@ -11,16 +11,20 @@ const MAX_QUOTE = 300;
 
 /** Anchors the current text selection to the Yjs document. Null if nothing is selected. */
 export function anchorFromSelection(state: EditorState): CommentSelection | null {
-  const binding = ySyncPluginKey.getState(state)?.binding;
   const { from, to, empty } = state.selection;
-  if (!binding || empty) return null;
+  if (empty || !state.doc.textBetween(from, to, ' ').trim()) return null;
+  return anchorAt(state, from, to);
+}
+
+/** Anchors any range (a collapsed one marks a cursor position) to the Yjs document. */
+export function anchorAt(state: EditorState, from: number, to: number): CommentSelection | null {
+  const binding = ySyncPluginKey.getState(state)?.binding;
+  if (!binding) return null;
   const quote = state.doc.textBetween(from, to, ' ').trim();
-  if (!quote) return null;
   const rel = (pos: number) =>
-    Y.relativePositionToJSON(absolutePositionToRelativePosition(pos, binding.type, binding.mapping)) as Record<
-      string,
-      unknown
-    >;
+    Y.relativePositionToJSON(
+      absolutePositionToRelativePosition(pos, binding.type, binding.mapping),
+    ) as Record<string, unknown>;
   return { from: rel(from), to: rel(to), quote: quote.slice(0, MAX_QUOTE) };
 }
 
@@ -28,6 +32,7 @@ export function anchorFromSelection(state: EditorState): CommentSelection | null
 export function rangeFromAnchor(
   state: EditorState,
   anchor: CommentSelection,
+  allowEmpty = false,
 ): { from: number; to: number } | null {
   const binding = ySyncPluginKey.getState(state)?.binding;
   if (!binding) return null;
@@ -40,7 +45,7 @@ export function rangeFromAnchor(
     );
   const from = abs(anchor.from);
   const to = abs(anchor.to);
-  if (from === null || to === null || to <= from) return null;
+  if (from === null || to === null || to < from || (to === from && !allowEmpty)) return null;
   const max = state.doc.content.size;
   return { from: Math.min(from, max), to: Math.min(to, max) };
 }

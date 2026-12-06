@@ -1,6 +1,7 @@
 import { EditorContent, useEditor } from '@tiptap/react';
 import { BubbleMenu } from '@tiptap/react/menus';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AiPanel } from '@/components/ai/ai-panel';
 import { CommentsPanel } from '@/components/comments/comments-panel';
 import { CommentHighlights, REFRESH_META } from '@/components/editor/comment-highlights';
 import { ConnectionStatus } from '@/components/editor/connection-status';
@@ -23,7 +24,7 @@ import type { DocumentRole } from '@/types/document';
 import type { PresenceUser } from '@/types/presence';
 import type { Version } from '@/types/version';
 
-export type EditorPanel = 'none' | 'history' | 'comments';
+export type EditorPanel = 'none' | 'history' | 'comments' | 'ai';
 
 type CollaborativeEditorProps = {
   slug: string;
@@ -36,7 +37,14 @@ type CollaborativeEditorProps = {
 
 const IDLE_AFTER_MS = 5 * 60 * 1000;
 
-export function CollaborativeEditor({ slug, session, role, user, panel, onPanelChange }: CollaborativeEditorProps) {
+export function CollaborativeEditor({
+  slug,
+  session,
+  role,
+  user,
+  panel,
+  onPanelChange,
+}: CollaborativeEditorProps) {
   const readOnly = role === 'VIEWER';
   const [preview, setPreview] = useState<Version | null>(null);
   const [historyRefresh, setHistoryRefresh] = useState(0);
@@ -194,10 +202,21 @@ export function CollaborativeEditor({ slug, session, role, user, panel, onPanelC
         />
       )}
 
+      {panel === 'ai' && (
+        <AiPanel
+          editor={editor}
+          slug={slug}
+          canEdit={!readOnly}
+          onClose={() => onPanelChange('none')}
+        />
+      )}
+
       <BubbleMenu
         editor={editor}
         pluginKey="commentBubbleMenu"
-        shouldShow={({ editor: e, state }) => !state.selection.empty && !e.isActive('link') && !e.isActive('codeBlock')}
+        shouldShow={({ editor: e, state }) =>
+          !state.selection.empty && !e.isActive('link') && !e.isActive('codeBlock')
+        }
         className="rounded-lg border border-slate-200 bg-white p-1 shadow-lg"
       >
         <button
@@ -207,6 +226,14 @@ export function CollaborativeEditor({ slug, session, role, user, panel, onPanelC
           className="rounded-md px-2.5 py-1 text-sm font-medium text-slate-700 hover:bg-slate-100"
         >
           💬 Comment
+        </button>
+        <button
+          type="button"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => onPanelChange('ai')}
+          className="rounded-md px-2.5 py-1 text-sm font-medium text-violet-700 hover:bg-violet-50"
+        >
+          ✨ AI
         </button>
       </BubbleMenu>
       <LinkBubbleMenu editor={editor} />

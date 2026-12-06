@@ -6,7 +6,7 @@ import { CollaborativeEditor, type EditorPanel } from '@/components/editor/colla
 import { DocumentTitle } from '@/components/editor/document-title';
 import { EmptyState } from '@/components/ui/empty-state';
 import { useYjs } from '@/hooks/use-yjs';
-import { api } from '@/lib/api';
+import { api, API_URL } from '@/lib/api';
 import { useAuth } from '@/providers/auth-provider';
 import { toast } from '@/stores/toast-store';
 import type { DocumentSummary } from '@/types/document';
@@ -33,7 +33,10 @@ export function EditorPage() {
       })
       .catch((err: unknown) => {
         if (!cancelled)
-          setLoad({ status: 'error', message: err instanceof Error ? err.message : 'Could not load' });
+          setLoad({
+            status: 'error',
+            message: err instanceof Error ? err.message : 'Could not load',
+          });
       });
     return () => {
       cancelled = true;
@@ -57,6 +60,31 @@ export function EditorPage() {
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Could not rename document');
       throw err;
+    }
+  };
+
+  const [exporting, setExporting] = useState(false);
+  const exportPdf = async () => {
+    setExporting(true);
+    try {
+      const res = await fetch(`${API_URL}/api/documents/${slug}/export/pdf?toc=true`, {
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(body?.error ?? 'Could not export PDF');
+      }
+      const url = URL.createObjectURL(await res.blob());
+      const a = Object.assign(document.createElement('a'), {
+        href: url,
+        download: `${doc?.title || 'document'}.pdf`,
+      });
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not export PDF');
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -99,7 +127,15 @@ export function EditorPage() {
         )}
         <div className="ml-auto flex items-center gap-3">
           {session && user && <ActiveUsers provider={session.provider} selfId={user.id} />}
-          {(['comments', 'history'] as const).map((p) => (
+          <button
+            type="button"
+            onClick={() => void exportPdf()}
+            disabled={exporting}
+            className="rounded-md px-2.5 py-1.5 text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50"
+          >
+            {exporting ? 'Exporting…' : 'Export PDF'}
+          </button>
+          {(['ai', 'comments', 'history'] as const).map((p) => (
             <button
               key={p}
               type="button"
@@ -107,7 +143,7 @@ export function EditorPage() {
               aria-pressed={panel === p}
               className="rounded-md px-2.5 py-1.5 text-sm capitalize text-slate-600 hover:bg-slate-100 hover:text-slate-900 aria-pressed:bg-slate-100 aria-pressed:text-slate-900"
             >
-              {p}
+              {p === 'ai' ? '✨ AI' : p}
             </button>
           ))}
           <UserMenu />

@@ -12,7 +12,7 @@ import { versionsRouter } from '@/routes/versions';
 
 export const app = express();
 
-app.use(cors({ origin: CLIENT_URL, credentials: true }));
+app.use(cors({ origin: CLIENT_URL, credentials: true, exposedHeaders: ['Retry-After'] }));
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
 
