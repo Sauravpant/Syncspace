@@ -1,0 +1,26 @@
+docs/
+.claude/
+plan/
+
+# env
+.env
+.env.*
+!.env.example
+
+# deps / build
+node_modules/
+dist/
+build/
+coverage/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# os / editor
+.DS_Store
+Thumbs.db
+*.log
